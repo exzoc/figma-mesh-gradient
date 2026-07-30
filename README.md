@@ -10,6 +10,11 @@ canvas as **native, editable Figma nodes** rather than flat images.
 
 ![Cover](promo/cover.png)
 
+### → [Install from Figma Community](https://www.figma.com/community/plugin/1664227095767982495)
+
+Runs fully offline — the manifest declares `networkAccess: none`, so nothing you
+generate ever leaves your machine.
+
 > 🇷🇺 [Русская версия README](README.ru.md)
 
 ## How generation works
@@ -94,55 +99,6 @@ The plugin UI:
 
 ![Plugin UI](promo/plugin-ui.png)
 
-## Install
-
-```bash
-git clone https://github.com/exzoc/figma-mesh-gradient.git
-cd figma-mesh-gradient
-npm install
-npm run build      # -> dist/code.js, dist/ui.html
-```
-
-Then in Figma: **Plugins → Development → Import plugin from manifest…** and pick
-`manifest.json`. Run it via **Plugins → Development → Exzoc Mesh Gradient Generator**.
-
-`dist/` is generated and not checked in, so the build step is required after cloning.
-
-## Development
-
-```bash
-npm run watch        # rebuild on change
-npm run screenshots  # regenerate promo/ assets via Playwright
-npx tsc --noEmit     # type-check
-```
-
-```
-manifest.json          — plugin manifest (main: dist/code.js, ui: dist/ui.html)
-build.mjs              — esbuild: bundles code.ts and inlines the UI bundle into ui.html
-scripts/screenshots.mjs— headless Playwright renderer for promo/ assets
-src/
-  code.ts              — plugin main thread: native nodes, layer blur, SVG export
-  shared/
-    types.ts           — shared types (GradientState, ShapeDef, RenderSpec, messages)
-    glow.ts            — bloom layer table, shared by preview and native output
-  ui/
-    main.ts            — orchestrator: state, history, favorites, export
-    state.ts           — defaults + deterministic regeneration from a seed
-    shapes.ts          — shape dictionary + weighted archetypes (lock-aware)
-    spec.ts            — state -> RenderSpec (geometry, cluster, turbulence, blur)
-    outline.ts         — contour samplers + resampling + bezier smoothing
-    noise.ts           — seeded simplex + FBM (turbulent displacement)
-    renderer.ts        — Canvas2D preview (composition -> bloom -> grain)
-    palettes.ts        — signature palette + harmonious generator
-    history.ts         — undo/redo stack + favorites (localStorage)
-    controls.ts        — control panel construction and sync
-    rng.ts             — deterministic PRNG (mulberry32)
-    index.html         — UI shell (placeholder /*__UI_JS__*/)
-  gallery/             — dev harnesses: contact-sheet gallery and single-shot renderer
-```
-
-The plugin runs fully offline — `networkAccess` is set to `none` in the manifest.
-
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -153,7 +109,8 @@ The plugin runs fully offline — `networkAccess` is set to `none` in the manife
 
 ## Contributing
 
-Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests are welcome. Build instructions, the project layout and
+the development harnesses are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -2,17 +2,54 @@
 
 Thanks for your interest in the project. Issues and pull requests are welcome.
 
+Regular users don't need any of this — the plugin is installed from
+[Figma Community](https://www.figma.com/community/plugin/1664227095767982495).
+This file is for running it from source.
+
 ## Getting started
 
 ```bash
+git clone https://github.com/exzoc/figma-mesh-gradient.git
+cd figma-mesh-gradient
 npm install
 npm run build     # -> dist/code.js, dist/ui.html
 npm run watch     # rebuild on change while developing
 ```
 
+`dist/` is generated and not checked in, so the build step is required after
+cloning.
+
 Load the plugin in Figma via **Plugins → Development → Import plugin from
-manifest…** and select `manifest.json`. After each rebuild, re-run the plugin in
-Figma to pick up the changes.
+manifest…** and select `manifest.json`. Run it from **Plugins → Development →
+Exzoc Mesh Gradient Generator**. After each rebuild, re-run the plugin in Figma
+to pick up the changes.
+
+## Project layout
+
+```
+manifest.json          — plugin manifest (main: dist/code.js, ui: dist/ui.html)
+build.mjs              — esbuild: bundles code.ts and inlines the UI bundle into ui.html
+scripts/screenshots.mjs— headless Playwright renderer for promo/ assets
+src/
+  code.ts              — plugin main thread: native nodes, layer blur, SVG export
+  shared/
+    types.ts           — shared types (GradientState, ShapeDef, RenderSpec, messages)
+    glow.ts            — bloom layer table, shared by preview and native output
+  ui/
+    main.ts            — orchestrator: state, history, favorites, export
+    state.ts           — defaults + deterministic regeneration from a seed
+    shapes.ts          — shape dictionary + weighted archetypes (lock-aware)
+    spec.ts            — state -> RenderSpec (geometry, cluster, turbulence, blur)
+    outline.ts         — contour samplers + resampling + bezier smoothing
+    noise.ts           — seeded simplex + FBM (turbulent displacement)
+    renderer.ts        — Canvas2D preview (composition -> bloom -> grain)
+    palettes.ts        — signature palette + harmonious generator
+    history.ts         — undo/redo stack + favorites (localStorage)
+    controls.ts        — control panel construction and sync
+    rng.ts             — deterministic PRNG (mulberry32)
+    index.html         — UI shell (placeholder /*__UI_JS__*/)
+  gallery/             — dev harnesses: contact-sheet gallery and single-shot renderer
+```
 
 ## Development harnesses
 

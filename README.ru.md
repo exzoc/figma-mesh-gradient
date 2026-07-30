@@ -10,6 +10,11 @@
 
 ![Обложка](promo/cover.png)
 
+### → [Установить из Figma Community](https://www.figma.com/community/plugin/1664227095767982495)
+
+Работает полностью офлайн — в манифесте указан `networkAccess: none`, поэтому
+ничего из сгенерированного не покидает ваш компьютер.
+
 > 🇬🇧 [English README](README.md)
 
 ## Принцип генерации
@@ -94,56 +99,6 @@ Stack / Duo / Orbit / Scatter), **Blur**, **Intensity**, **Size**, **Cluster**
 
 ![UI плагина](promo/plugin-ui.png)
 
-## Установка
-
-```bash
-git clone https://github.com/exzoc/figma-mesh-gradient.git
-cd figma-mesh-gradient
-npm install
-npm run build      # -> dist/code.js, dist/ui.html
-```
-
-Далее в Figma: **Plugins → Development → Import plugin from manifest…** и выбрать
-`manifest.json`. Запуск: **Plugins → Development → Exzoc Mesh Gradient Generator**.
-
-`dist/` генерируется и не хранится в репозитории, поэтому сборка после клона
-обязательна.
-
-## Разработка
-
-```bash
-npm run watch        # пересборка при изменениях
-npm run screenshots  # перегенерация ассетов в promo/ через Playwright
-npx tsc --noEmit     # проверка типов
-```
-
-```
-manifest.json          — манифест (main: dist/code.js, ui: dist/ui.html)
-build.mjs              — esbuild: сборка code.ts + инлайн UI-бандла в ui.html
-scripts/screenshots.mjs— headless-рендер промо-ассетов через Playwright
-src/
-  code.ts              — поток плагина: нативные ноды, Layer Blur, SVG-экспорт
-  shared/
-    types.ts           — общие типы (GradientState, ShapeDef, RenderSpec, сообщения)
-    glow.ts            — таблица слоёв bloom, общая для превью и нативного вывода
-  ui/
-    main.ts            — оркестратор: состояние, история, favorites, экспорт
-    state.ts           — дефолты + детерминированная перегенерация из seed
-    shapes.ts          — словарь фигур + взвешенные архетипы (lock-aware)
-    spec.ts            — state -> RenderSpec (геометрия, cluster, турбулентность, blur)
-    outline.ts         — сэмплеры контуров + ресэмпл + сглаживание в bezier-path
-    noise.ts           — сид-зависимый simplex + fbm (турбулентная деформация)
-    renderer.ts        — Canvas2D превью (композиция -> bloom -> grain)
-    palettes.ts        — фирменная палитра + гармоничный генератор
-    history.ts         — undo/redo стек + favorites (localStorage)
-    controls.ts        — построение и синхронизация панели
-    rng.ts             — детерминированный PRNG (mulberry32)
-    index.html         — шаблон UI (плейсхолдер /*__UI_JS__*/)
-  gallery/             — дев-стенды: контактная галерея и одиночный рендер
-```
-
-Плагин работает полностью офлайн — `networkAccess` в манифесте выставлен в `none`.
-
 ## Горячие клавиши
 
 | Клавиша | Действие |
@@ -154,7 +109,8 @@ src/
 
 ## Участие в разработке
 
-Issues и pull requests приветствуются — см. [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues и pull requests приветствуются. Инструкции по сборке, структура проекта и
+дев-стенды — в [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Лицензия
 
