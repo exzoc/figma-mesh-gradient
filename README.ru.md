@@ -97,7 +97,7 @@ Stack / Duo / Orbit / Scatter), **Blur**, **Intensity**, **Size**, **Cluster**
 ## Установка
 
 ```bash
-git clone https://github.com/<ваш-аккаунт>/figma-mesh-gradient.git
+git clone https://github.com/exzoc/figma-mesh-gradient.git
 cd figma-mesh-gradient
 npm install
 npm run build      # -> dist/code.js, dist/ui.html

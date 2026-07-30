@@ -97,7 +97,7 @@ The plugin UI:
 ## Install
 
 ```bash
-git clone https://github.com/<your-account>/figma-mesh-gradient.git
+git clone https://github.com/exzoc/figma-mesh-gradient.git
 cd figma-mesh-gradient
 npm install
 npm run build      # -> dist/code.js, dist/ui.html
