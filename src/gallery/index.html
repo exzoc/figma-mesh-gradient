@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; background: radial-gradient(120% 90% at 50% -10%, #1b1b22 0%, #0b0b0e 70%);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #ececf1;
+  }
+  #root { width: 1200px; margin: 0 auto; padding: 40px; }
+  .card {
+    position: relative; background: #fff; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 30px 70px -26px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .card canvas { display: block; width: 100%; height: auto; }
+  .hero { margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .tag {
+    position: absolute; left: 14px; bottom: 12px;
+    background: rgba(14,14,18,.62); backdrop-filter: blur(8px);
+    color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .2px;
+    padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+  }
+  .wordmark {
+    position: absolute; left: 26px; bottom: 22px; display: flex; align-items: center; gap: 10px;
+    background: rgba(14,14,18,.55); backdrop-filter: blur(10px);
+    padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+  }
+  .wordmark b { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+  .wordmark .sub { color: #c7c7d1; font-size: 13px; font-weight: 500; }
+  .wordmark .dot {
+    width: 18px; height: 18px; border-radius: 6px;
+    background: conic-gradient(from 200deg, #F0047F, #FF7A00, #B6FF00, #1FC8FF, #7A3CFF, #F0047F);
+  }
+</style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>/*__UI_JS__*/</script>
+</body>
+</html>

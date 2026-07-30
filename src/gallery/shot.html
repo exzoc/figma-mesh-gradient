@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; }
+  #c { display: block; }
+  #wordmark {
+    position: fixed; left: 48px; bottom: 44px; display: none; align-items: center; gap: 16px;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #wordmark .dot {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: conic-gradient(from 200deg, #F0047F, #FF7A00, #B6FF00, #1FC8FF, #7A3CFF, #F0047F);
+    box-shadow: 0 8px 24px -6px rgba(0,0,0,.25);
+  }
+  #wordmark b { font-size: 34px; font-weight: 750; color: #14141a; letter-spacing: .3px; }
+  #wordmark .sub { display: block; font-size: 17px; font-weight: 500; color: #6a6a77; letter-spacing: .2px; }
+</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="wordmark">
+    <div class="dot"></div>
+    <div><b>Exzoc</b><span class="sub">Mesh Gradient Generator</span></div>
+  </div>
+  <script>/*__UI_JS__*/</script>
+</body>
+</html>

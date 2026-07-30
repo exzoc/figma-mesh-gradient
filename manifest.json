@@ -1,0 +1,13 @@
+{
+  "name": "Exzoc Mesh Gradient Generator",
+  "id": "1664227095767982495",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "reasoning": "Plugin runs fully offline; all rendering happens locally in the plugin UI."
+  }
+}

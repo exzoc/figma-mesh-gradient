@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #0c0c0f;
+    --panel: #131318;
+    --panel-2: #1a1a21;
+    --panel-3: #20202a;
+    --stroke: #262630;
+    --stroke-2: #34343f;
+    --text: #ececf1;
+    --muted: #8b8b98;
+    --muted-2: #63636f;
+    --brand: #F0047F;
+    --brand-2: #ff5a1f;
+    --ok: #38d39f;
+    --r: 9px;
+    --r-sm: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px; -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; height: 100vh; }
+
+  /* Stage */
+  .stage {
+    flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: radial-gradient(130% 130% at 50% 0%, #1c1c24 0%, #0c0c0f 72%);
+  }
+  .canvas-wrap {
+    position: relative; max-width: 100%; max-height: 100%; border-radius: 14px; overflow: hidden;
+    background: #fff; box-shadow: 0 30px 70px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
+  }
+  #preview { display: block; max-width: 100%; max-height: 100%; }
+  .stage-badges { position: absolute; left: 28px; bottom: 24px; display: flex; gap: 8px; pointer-events: none; }
+  .badge {
+    font-variant-numeric: tabular-nums; background: rgba(16,16,20,.7); backdrop-filter: blur(8px);
+    border: 1px solid var(--stroke); color: var(--muted); padding: 4px 9px; border-radius: 999px; font-size: 11px;
+  }
+
+  /* Panel */
+  .panel { width: 344px; flex: 0 0 344px; height: 100%; background: var(--panel); border-left: 1px solid var(--stroke); display: flex; flex-direction: column; }
+  .panel-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--stroke); }
+  .title-row { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+  .logo { width: 22px; height: 22px; border-radius: 7px; background: conic-gradient(from 200deg, var(--brand), #ff7a00, #b6ff00, #1fc8ff, #7a3cff, var(--brand)); }
+  .title { font-size: 13px; font-weight: 650; }
+  .subtitle { color: var(--muted-2); font-size: 10.5px; }
+
+  .actionbar { display: flex; gap: 7px; align-items: stretch; }
+  .btn {
+    appearance: none; border: 1px solid var(--stroke-2); background: var(--panel-2); color: var(--text);
+    border-radius: var(--r-sm); padding: 9px 12px; font-size: 12px; font-weight: 550; cursor: pointer;
+    transition: .13s ease; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .btn:hover { border-color: #454550; background: var(--panel-3); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .38; cursor: default; transform: none; }
+  .btn-primary { border: none; color: #fff; font-weight: 650; background: linear-gradient(100deg, var(--brand), var(--brand-2)); box-shadow: 0 6px 18px -7px rgba(240,4,127,.6); }
+  .btn-primary:hover { filter: brightness(1.07); }
+  .btn-lg { flex: 1; padding: 11px; font-size: 12.5px; }
+  .icon-btn { width: 38px; flex: 0 0 38px; padding: 0; font-size: 15px; }
+  .icon-btn.fav.on { color: #ffd166; border-color: #ffd166; background: rgba(255,209,102,.1); }
+
+  .panel-body { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
+  .panel-body::-webkit-scrollbar { width: 9px; }
+  .panel-body::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 8px; border: 3px solid var(--panel); }
+
+  .section { padding: 13px 0; border-bottom: 1px solid var(--stroke); }
+  .section:last-child { border-bottom: none; }
+  .section-label { display: flex; align-items: center; justify-content: space-between; font-size: 10px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted-2); font-weight: 600; margin-bottom: 10px; }
+  .section-label .link { color: var(--muted); cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 11px; padding: 3px 8px; border: 1px solid var(--stroke); border-radius: 999px; }
+  .section-label .link:hover { color: var(--text); border-color: var(--stroke-2); }
+
+  /* Seed */
+  .seed-row { display: flex; gap: 7px; align-items: center; }
+  .seed-field { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--stroke); border-radius: var(--r-sm); padding: 7px 10px; }
+  .seed-field span { color: var(--muted-2); font-size: 10px; }
+  .seed-field b { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 600; letter-spacing: .5px; }
+  .mini { padding: 7px 9px; font-size: 11px; }
+
+  /* Segmented / chips */
+  .segmented { display: flex; gap: 4px; background: var(--panel-2); padding: 4px; border-radius: var(--r-sm); border: 1px solid var(--stroke); }
+  .seg { flex: 1; text-align: center; padding: 6px 0; border-radius: 5px; color: var(--muted); cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; transition: .12s; }
+  .seg:hover { color: var(--text); }
+  .seg.active { background: linear-gradient(100deg, var(--brand), var(--brand-2)); color: #fff; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 6px 11px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); cursor: pointer; font-weight: 550; font-size: 11.5px; transition: .12s; }
+  .chip:hover { color: var(--text); }
+  .chip.active { border-color: var(--brand); color: var(--text); background: rgba(240,4,127,.12); }
+
+  .row2 { display: flex; gap: 10px; align-items: center; }
+  .row2 > * { flex: 1; }
+
+  /* Palette */
+  .palette-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
+  .swatch { height: 28px; border-radius: 7px; cursor: pointer; border: 1px solid rgba(255,255,255,.08); transition: .12s; }
+  .swatch:hover { transform: translateY(-1px); }
+  .swatch.active { outline: 2px solid var(--text); outline-offset: 1px; }
+
+  /* Sliders */
+  .slider { margin-bottom: 12px; }
+  .slider:last-child { margin-bottom: 0; }
+  .slider-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .slider-name { font-weight: 550; font-size: 11.5px; }
+  .slider-val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 4px; background: var(--stroke-2); outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--text); border: 2px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: .12s; }
+  input[type="range"]::-webkit-slider-thumb:hover { background: var(--brand); }
+
+  /* Locks */
+  .locks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .lock { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); cursor: pointer; font-weight: 550; font-size: 11.5px; transition: .12s; }
+  .lock:hover { color: var(--text); }
+  .lock.on { color: var(--text); border-color: var(--brand); background: rgba(240,4,127,.1); }
+  .lock .ic { font-size: 12px; }
+
+  /* Favorites */
+  .fav-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .fav-strip::-webkit-scrollbar { height: 7px; }
+  .fav-strip::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 8px; }
+  .fav { position: relative; flex: 0 0 auto; width: 72px; height: 46px; border-radius: 7px; overflow: hidden; cursor: pointer; border: 1px solid var(--stroke); background: #fff; }
+  .fav:hover { border-color: var(--brand); }
+  .fav canvas { width: 100%; height: 100%; display: block; }
+  .fav .del { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; line-height: 16px; text-align: center; opacity: 0; transition: .12s; }
+  .fav:hover .del { opacity: 1; }
+  .fav-empty { color: var(--muted-2); font-size: 11px; padding: 10px 0; }
+
+  /* Size */
+  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .preset { padding: 7px 4px; text-align: center; border-radius: 6px; cursor: pointer; background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); font-size: 10.5px; font-weight: 600; transition: .12s; }
+  .preset:hover { color: var(--text); }
+  .preset.active { border-color: var(--brand); color: var(--text); }
+  .size-inputs { display: flex; align-items: center; gap: 8px; }
+  .size-field { flex: 1; display: flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--stroke); border-radius: 6px; padding: 6px 9px; }
+  .size-field span { color: var(--muted-2); font-size: 10.5px; font-weight: 600; }
+  .size-field input { width: 100%; background: transparent; border: none; outline: none; color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .size-x { color: var(--muted-2); }
+
+  .panel-foot { padding: 11px 16px; border-top: 1px solid var(--stroke); display: flex; gap: 8px; }
+  .hint { color: var(--muted-2); font-size: 10px; text-align: center; padding: 0 16px 10px; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage">
+      <div class="canvas-wrap"><canvas id="preview"></canvas></div>
+      <div class="stage-badges">
+        <div class="badge" id="badge-size">1600 × 1000</div>
+        <div class="badge" id="badge-style">auto</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="title-row">
+          <div class="logo"></div>
+          <div>
+            <div class="title">Exzoc Mesh Gradient</div>
+            <div class="subtitle">shape → composition → blur</div>
+          </div>
+        </div>
+        <div class="actionbar">
+          <button class="btn btn-primary btn-lg" id="btn-randomize">🎲&nbsp; Randomize</button>
+          <button class="btn icon-btn" id="btn-prev" title="Previous (undo)">⟲</button>
+          <button class="btn icon-btn" id="btn-next" title="Next (redo)">⟳</button>
+          <button class="btn icon-btn fav" id="btn-fav" title="Save to favorites">★</button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <div class="section">
+          <div class="section-label">Seed</div>
+          <div class="seed-row">
+            <div class="seed-field"><span>#</span><b id="seed-val">000000</b></div>
+            <button class="btn mini" id="btn-copy-seed">Copy</button>
+            <button class="btn mini" id="btn-paste-seed">Paste</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label"><span>Palette</span><span class="link" id="btn-generate">✦ Generate</span></div>
+          <div class="palette-grid" id="palette-grid"></div>
+          <div class="row2">
+            <div>
+              <div class="slider-name" style="margin-bottom:6px;color:var(--muted)">Colors</div>
+              <div class="segmented" id="count-seg"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Shape style</div>
+          <div class="chips" id="style-grid"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Look</div>
+          <div id="sliders"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Locks</div>
+          <div class="locks" id="locks"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Favorites</div>
+          <div class="fav-strip" id="fav-strip"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Export size</div>
+          <div class="preset-grid" id="preset-grid"></div>
+          <div class="size-inputs">
+            <div class="size-field"><span>W</span><input id="size-w" type="number" min="64" max="4096" /></div>
+            <div class="size-x">×</div>
+            <div class="size-field"><span>H</span><input id="size-h" type="number" min="64" max="4096" /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-foot">
+        <button class="btn btn-lg" id="btn-export-png">↓ PNG</button>
+        <button class="btn btn-lg" id="btn-export-svg">↓ SVG</button>
+        <button class="btn btn-primary btn-lg" id="btn-add">＋ Figma</button>
+      </div>
+      <div class="hint"><b>R</b> randomize · <b>←</b>/<b>→</b> history · <b>Enter</b> add</div>
+    </div>
+  </div>
+
+  <script>/*__UI_JS__*/</script>
+</body>
+</html>

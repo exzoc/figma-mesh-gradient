@@ -1,0 +1,17 @@
+{
+  "name": "exzoc-mesh-gradient",
+  "version": "1.0.0",
+  "description": "Exzoc Mesh Gradient Generator — Figma plugin that builds premium energy gradients via Shape → Composition → Turbulence → Blur.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "screenshots": "node build.mjs && node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.100.0",
+    "esbuild": "^0.24.2",
+    "playwright": "^1.62.0",
+    "typescript": "^5.6.3"
+  }
+}
