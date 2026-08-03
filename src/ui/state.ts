@@ -2,8 +2,9 @@
 
 import type { GradientState, ShapeStyle } from '../shared/types';
 import { Rng, randomSeed } from './rng';
-import { generatePalette, getPalette, Palette } from './palettes';
+import { generatePalette, getPalette, randomPalette, Palette } from './palettes';
 import { generateShapes } from './shapes';
+import { LOOK_DEFAULTS } from './looks';
 
 export function createDefaultState(): GradientState {
   const base: GradientState = {
@@ -13,13 +14,9 @@ export function createDefaultState(): GradientState {
     paletteId: 'generated',
     paletteName: 'Trio',
     paletteColors: ['#2E7BFF', '#F0047F', '#FF7A00'],
-    blur: 0.55,
-    intensity: 0.9,
-    turbulence: 0.42,
-    turbulenceScale: 0.38,
-    noise: 0.28,
-    size: 0.6,
-    cluster: 0.5,
+    // The appearance defaults are the Balanced preset, so the panel opens on a
+    // state its own chip agrees with.
+    ...LOOK_DEFAULTS,
     locks: { composition: false, colors: false, shapes: false, position: false },
     shapes: [],
     width: 1600,
@@ -84,18 +81,49 @@ export function setStructural(
   return next;
 }
 
+/**
+ * Surprise me: a new shape style, a new curated palette, a new seed and a fresh
+ * take on the look — all at once. The point is to be shown somewhere you would
+ * not have navigated to, so the whole state moves, not just the colours.
+ */
+export function surpriseMe(state: GradientState): GradientState {
+  const rng = new Rng(randomSeed());
+  const palette = randomPalette(rng);
+  const style = rng.pick(SHAPE_STYLES.filter((s) => s.id !== 'auto')).id;
+  return regenerate({
+    ...state,
+    seed: randomSeed(),
+    shapeStyle: style,
+    paletteId: palette.id,
+    paletteName: palette.name,
+    paletteColors: palette.colors.slice(),
+    colorCount: palette.colors.length,
+    // Keep the look plausible: these ranges are the part of the parameter
+    // space that reliably reads as a finished gradient — big masses, enough
+    // blur to melt them together.
+    blur: rng.range(0.56, 0.82),
+    intensity: rng.range(0.92, 1),
+    turbulence: rng.range(0.12, 0.42),
+    turbulenceScale: rng.range(0.28, 0.52),
+    size: rng.range(0.84, 1),
+    cluster: rng.range(0.34, 0.58),
+  });
+}
+
 export function withSeed(state: GradientState, seed: number): GradientState {
   return regenerate({ ...state, seed: seed >>> 0 });
 }
 
-export const SHAPE_STYLES: { id: ShapeStyle; label: string }[] = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'single', label: 'Single' },
-  { id: 'spectrum', label: 'Spectrum' },
-  { id: 'stack', label: 'Stack' },
-  { id: 'duo', label: 'Duo' },
-  { id: 'orbit', label: 'Orbit' },
-  { id: 'scatter', label: 'Scatter' },
+// `hint` is the tooltip shown by the composition picker: the tiles are diagrams,
+// so the wording explains what the style arranges rather than repeating its name.
+export const SHAPE_STYLES: { id: ShapeStyle; label: string; hint: string }[] = [
+  { id: 'auto', label: 'Auto', hint: 'Let the seed choose the arrangement' },
+  { id: 'single', label: 'Single', hint: 'One large energy object' },
+  { id: 'spectrum', label: 'Spectrum', hint: 'One wide shape carrying the whole gradient' },
+  { id: 'stack', label: 'Stack', hint: 'Overlapping pills on a diagonal' },
+  { id: 'duo', label: 'Duo', hint: 'Two shapes, two-colour composition' },
+  { id: 'orbit', label: 'Orbit', hint: 'A hero shape with small accents' },
+  { id: 'scatter', label: 'Scatter', hint: 'Several independent objects' },
 ];
 
 // Re-export for the palette picker.

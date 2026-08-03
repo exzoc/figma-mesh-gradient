@@ -58,30 +58,39 @@ Because the result is native geometry it stays fully editable, and Figma can
 export it as SVG (**SVG** button). **PNG** is rendered in the plugin UI on
 transparent alpha and downloaded directly.
 
-## Palette
+## Palette library
 
-Built around the signature pink `#F0047F`. Harmonious colours are drawn from a
-hue-ordered ring (lime · cyan · electric blue · violet · **pink** · coral ·
-orange · peach), so any contiguous arc blends cleanly. 2–4 colours are preferred
-over busy sets, and duotone shows up often.
+28 curated palettes in seven groups. The signature magenta family (`#F0047F`)
+comes first and stays first — it is the house identity — followed by Warm, Cool,
+Vivid, Soft, Refined and Harmony.
 
-Curated presets: Signature, Punch, Neon, Sunset, Electric, Spectrum, Candy,
-Aurora — plus an endless generator (**Generate**).
+Every entry is chosen to work *in a gradient*, which is a stricter test than
+looking good side by side: a gradient renders every intermediate mix too, and
+two colours from opposite sides of the wheel can look fine as swatches and turn
+to mud halfway between. Those pairings are absent on purpose.
+
+There is also an endless generator (**Generate**), which takes a contiguous arc
+of a hue-ordered ring so the result always blends cleanly. 2–4 colours are
+preferred over busy sets, and duotone shows up often.
 
 ## Features
 
 | | |
 |---|---|
 | **Randomize** (`R`) | A whole new composition in one keypress |
+| **Surprise me** (`S`) | A new shape style, palette, seed and look all at once |
 | **Previous / Next** (`←` / `→`) | Full undo/redo history — you can't lose a good one |
 | **Favorites** (★) | Save compositions with thumbnails, persisted across sessions |
-| **Seed** | Displayed as hex, with **Copy** / **Paste** for reproducibility |
-| **Locks** | Composition / Colors / Shapes / Position — randomize respects what's locked |
+| **Look presets** | Soft / Balanced / Punchy / Film — the seven appearance sliders in one click |
+| **Seed chip** | Hex seed in the header: click to copy, shift-click to paste |
+| **Keep on randomize** | Composition / Colors / Shapes / Position — randomize respects what's kept |
 
-Controls: **Palette**, **Color Count**, **Shape Style** (Auto / Single / Spectrum /
-Stack / Duo / Orbit / Scatter), **Blur**, **Intensity**, **Size**, **Cluster**
+Controls: **Palette** (signature strip + the full library behind *All palettes*),
+**Colors** (2–4), **Composition** — diagram tiles for Auto / Single / Spectrum /
+Stack / Duo / Orbit / Scatter — then **Blur**, **Intensity**, **Size**, **Cluster**
 (0% spread out → 100% packed into a single energy object, without resizing
-shapes), **Turbulence** + **Turb. scale**, **Grain**.
+shapes). **Texture & detail** holds **Warp**, **Scale** and **Grain**; export size
+and favorites sit in their own disclosures. Double-click any slider to reset it.
 
 Export: **PNG** · **SVG** · **Add to Figma**.
 
@@ -104,6 +113,7 @@ The plugin UI:
 | Key | Action |
 |-----|--------|
 | `R` | New random composition |
+| `S` | Surprise me |
 | `←` / `→` | Previous / next generation |
 | `Enter` | Add to Figma |
 

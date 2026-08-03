@@ -8,7 +8,9 @@ import type {
 import { GLOW_LAYERS, FIGMA_BLUR_SCALE } from './shared/glow';
 
 const UI_WIDTH = 900;
-const UI_HEIGHT = 680;
+// 720 lets the whole panel — palette, composition, look, locks and both
+// disclosures — sit above the fold at the default window size.
+const UI_HEIGHT = 720;
 
 figma.showUI(__html__, { width: UI_WIDTH, height: UI_HEIGHT, themeColors: true });
 

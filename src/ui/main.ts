@@ -8,12 +8,14 @@ import {
   applyCuratedPalette,
   regeneratePalette,
   setStructural,
+  surpriseMe,
   withSeed,
   getPalette,
 } from './state';
 import { buildRenderSpec } from './spec';
 import { renderPreview } from './renderer';
 import { Controls, SliderKey, seedHex } from './controls';
+import { applyLook, getLookPreset } from './looks';
 import { History, Favorites } from './history';
 
 const canvas = document.getElementById('preview') as HTMLCanvasElement;
@@ -70,6 +72,7 @@ function replace(next: GradientState): void { history.replace(next); refresh(); 
 
 const controls = new Controls({
   onRandomize: () => commit(randomizeState(state())),
+  onSurprise: () => commit(surpriseMe(state())),
   onPrev: () => { history.undo(); refresh(); },
   onNext: () => { history.redo(); refresh(); },
   onFavorite: () => { favorites.add(state()); flashFav(); renderFavorites(); },
@@ -79,6 +82,11 @@ const controls = new Controls({
   onGenerate: () => commit(regeneratePalette(state())),
   onColorCount: (n) => commit(setStructural(state(), { colorCount: n })),
   onShapeStyle: (id: ShapeStyle) => commit(setStructural(state(), { shapeStyle: id })),
+  onLook: (id) => {
+    const preset = getLookPreset(id);
+    // A preset is a jump, not a nudge: worth a history point so it can be undone.
+    if (preset) commit(applyLook(state(), preset));
+  },
   onSlider: (key: SliderKey, value) => {
     // Every slider is spec-only (live): geometry comes from the seed, and
     // cluster/turbulence/size are applied at spec build time.
@@ -99,19 +107,20 @@ const controls = new Controls({
 function renderFavorites(): void {
   const strip = document.getElementById('fav-strip') as HTMLElement;
   const items = favorites.all();
+  controls.setFavoriteCount(items.length);
   strip.innerHTML = '';
   if (!items.length) {
     const empty = document.createElement('div');
     empty.className = 'fav-empty';
-    empty.textContent = 'No favorites yet — tap ★ to save one.';
+    empty.textContent = 'Nothing saved yet — use the star to keep a gradient.';
     strip.appendChild(empty);
     return;
   }
   items.forEach((fav, i) => {
     const box = document.createElement('div');
-    box.className = 'fav';
+    box.className = 'fav-item';
     const c = document.createElement('canvas');
-    const w = 72, h = 46;
+    const w = 62, h = 40;
     c.width = w * 2; c.height = h * 2;
     box.appendChild(c);
     renderPreview(buildRenderSpec({ ...fav, width: w, height: h }), c);
@@ -177,22 +186,24 @@ async function copyText(text: string): Promise<void> {
     try { document.execCommand('copy'); } catch { /* ignore */ }
     input.remove();
   }
-  toast('btn-copy-seed', 'Copied');
+  seedToast('copied');
 }
 
 async function pasteSeed(): Promise<void> {
   let text: string | null = null;
   try { text = await navigator.clipboard.readText(); } catch { text = null; }
-  if (!text) { toast('btn-paste-seed', 'Blocked'); return; }
+  if (!text) { seedToast('blocked'); return; }
   const parsed = parseInt(text.trim().replace(/^#/, ''), 16);
   if (Number.isFinite(parsed)) commit(withSeed(state(), parsed));
+  else seedToast('bad seed');
 }
 
-function toast(btnId: string, label: string): void {
-  const btn = document.getElementById(btnId) as HTMLElement;
-  const prev = btn.textContent;
-  btn.textContent = label;
-  setTimeout(() => { btn.textContent = prev; }, 900);
+/** Confirms a clipboard action in place, on the seed chip itself. */
+function seedToast(label: string): void {
+  const el = document.getElementById('seed-val') as HTMLElement;
+  const prev = el.textContent;
+  el.textContent = label;
+  setTimeout(() => { el.textContent = prev; }, 900);
 }
 
 function downloadBlob(blob: Blob, name: string): void {
@@ -219,6 +230,7 @@ window.addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
   if (e.key === 'r' || e.key === 'R') commit(randomizeState(state()));
+  else if (e.key === 's' || e.key === 'S') commit(surpriseMe(state()));
   else if (e.key === 'ArrowLeft') { history.undo(); refresh(); }
   else if (e.key === 'ArrowRight') { history.redo(); refresh(); }
   else if (e.key === 'Enter') void addToFigma();

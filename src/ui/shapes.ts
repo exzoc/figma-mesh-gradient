@@ -122,9 +122,11 @@ function buildArchetype(style: ShapeStyle, count: number, rng: Rng): ShapeDef[] 
         const r = rng.range(0.2, 0.28);
         // Accents use the tail colours of the palette (the hero already carries
         // the first one or two), so every colour in the set gets used.
+        // Accents used to be small enough to survive the blur as visible discs,
+        // which read as buttons stuck on the composition rather than as colour.
         shapes.push(make(rng.bool(0.5) ? 'circle' : 'capsule',
           0.5 + Math.cos(ang) * r, 0.5 + Math.sin(ang) * r,
-          rng.range(0.12, 0.2), rng.range(0.1, 0.16), rng.range(-30, 30),
+          rng.range(0.2, 0.3), rng.range(0.17, 0.25), rng.range(-30, 30),
           [Math.min(i + 2, count - 1)], rng));
       }
       return shapes;
@@ -148,7 +150,7 @@ function buildArchetype(style: ShapeStyle, count: number, rng: Rng): ShapeDef[] 
         const kind = hero
           ? rng.pick(['blob', 'ellipse', 'capsule'] as ShapeKind[])
           : rng.pick(['capsule', 'ellipse', 'circle', 'blob'] as ShapeKind[]);
-        const w = hero ? rng.range(0.32, 0.4) : rng.range(0.2, 0.3);
+        const w = hero ? rng.range(0.34, 0.42) : rng.range(0.26, 0.34);
         shapes.push(make(kind,
           0.5 + dx * t - dy * perp, 0.5 + dy * t + dx * perp,
           w, w * rng.range(0.62, 0.92), axisDeg + rng.range(-16, 16), [i % count], rng));

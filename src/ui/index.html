@@ -16,222 +16,366 @@
     --muted-2: #63636f;
     --brand: #F0047F;
     --brand-2: #ff5a1f;
-    --ok: #38d39f;
-    --r: 9px;
     --r-sm: 6px;
+    --gap: 6px;
   }
   * { box-sizing: border-box; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
   html, body {
     margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 12px; -webkit-font-smoothing: antialiased;
   }
   .app { display: flex; height: 100vh; }
+  svg { width: 100%; height: 100%; display: block; }
 
-  /* Stage */
+  /* ---------- Stage ---------- */
   .stage {
     flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center;
-    padding: 24px; background: radial-gradient(130% 130% at 50% 0%, #1c1c24 0%, #0c0c0f 72%);
+    padding: 22px; background: radial-gradient(130% 130% at 50% 0%, #1c1c24 0%, #0c0c0f 72%);
   }
   .canvas-wrap {
     position: relative; max-width: 100%; max-height: 100%; border-radius: 14px; overflow: hidden;
     background: #fff; box-shadow: 0 30px 70px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
   }
   #preview { display: block; max-width: 100%; max-height: 100%; }
-  .stage-badges { position: absolute; left: 28px; bottom: 24px; display: flex; gap: 8px; pointer-events: none; }
-  .badge {
-    font-variant-numeric: tabular-nums; background: rgba(16,16,20,.7); backdrop-filter: blur(8px);
-    border: 1px solid var(--stroke); color: var(--muted); padding: 4px 9px; border-radius: 999px; font-size: 11px;
+  .stage-bar {
+    position: absolute; left: 24px; bottom: 20px; display: flex; align-items: center; gap: 8px;
+    pointer-events: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+    background: rgba(16,16,20,.66); backdrop-filter: blur(8px);
+    border: 1px solid var(--stroke); border-radius: 999px; padding: 4px 12px;
   }
+  .stage-bar .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--muted-2); }
+  .stage-bar b { color: var(--text); font-weight: 550; }
 
-  /* Panel */
-  .panel { width: 344px; flex: 0 0 344px; height: 100%; background: var(--panel); border-left: 1px solid var(--stroke); display: flex; flex-direction: column; }
-  .panel-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--stroke); }
-  .title-row { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
-  .logo { width: 22px; height: 22px; border-radius: 7px; background: conic-gradient(from 200deg, var(--brand), #ff7a00, #b6ff00, #1fc8ff, #7a3cff, var(--brand)); }
-  .title { font-size: 13px; font-weight: 650; }
-  .subtitle { color: var(--muted-2); font-size: 10.5px; }
+  /* ---------- Panel shell ---------- */
+  .panel {
+    width: 312px; flex: 0 0 312px; height: 100%; background: var(--panel);
+    border-left: 1px solid var(--stroke); display: flex; flex-direction: column;
+  }
+  .panel-head { padding: 12px 14px; border-bottom: 1px solid var(--stroke); }
+  .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .logo {
+    width: 20px; height: 20px; border-radius: 6px; flex: 0 0 20px;
+    background: conic-gradient(from 200deg, var(--brand), #ff7a00, #b6ff00, #1fc8ff, #7a3cff, var(--brand));
+  }
+  .brand-text { font-size: 12.5px; font-weight: 650; flex: 1; min-width: 0; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 2px 14px 10px; }
+  .panel-body::-webkit-scrollbar { width: 7px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: #3a3a46; border-radius: 8px; }
+  .panel-body::-webkit-scrollbar-thumb:hover { background: #4a4a58; }
+  .panel-foot { padding: 10px 14px; border-top: 1px solid var(--stroke); display: flex; gap: var(--gap); }
+  .hint { color: var(--muted-2); font-size: 9.5px; text-align: center; padding: 0 14px 8px; }
+  .hint b { color: var(--muted); font-weight: 600; }
 
-  .actionbar { display: flex; gap: 7px; align-items: stretch; }
+  /* ---------- Buttons ---------- */
   .btn {
     appearance: none; border: 1px solid var(--stroke-2); background: var(--panel-2); color: var(--text);
-    border-radius: var(--r-sm); padding: 9px 12px; font-size: 12px; font-weight: 550; cursor: pointer;
-    transition: .13s ease; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border-radius: var(--r-sm); padding: 8px 11px; font-size: 11.5px; font-weight: 550; cursor: pointer;
+    transition: .13s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: inherit;
   }
   .btn:hover { border-color: #454550; background: var(--panel-3); }
   .btn:active { transform: translateY(1px); }
-  .btn:disabled { opacity: .38; cursor: default; transform: none; }
-  .btn-primary { border: none; color: #fff; font-weight: 650; background: linear-gradient(100deg, var(--brand), var(--brand-2)); box-shadow: 0 6px 18px -7px rgba(240,4,127,.6); }
+  .btn:disabled { opacity: .32; cursor: default; transform: none; }
+  .btn .ic { width: 15px; height: 15px; flex: 0 0 15px; }
+  .btn-primary {
+    border: none; color: #fff; font-weight: 650;
+    background: linear-gradient(100deg, var(--brand), var(--brand-2));
+    box-shadow: 0 6px 16px -8px rgba(240,4,127,.65);
+  }
   .btn-primary:hover { filter: brightness(1.07); }
-  .btn-lg { flex: 1; padding: 11px; font-size: 12.5px; }
-  .icon-btn { width: 38px; flex: 0 0 38px; padding: 0; font-size: 15px; }
-  .icon-btn.fav.on { color: #ffd166; border-color: #ffd166; background: rgba(255,209,102,.1); }
+  .btn-quiet { background: transparent; border-color: var(--stroke); color: var(--muted); }
+  .btn-quiet:hover { color: var(--text); }
+  .icon-btn { width: 32px; flex: 0 0 32px; padding: 0; }
+  .icon-btn .ic { width: 16px; height: 16px; flex: 0 0 16px; }
+  .mini { padding: 5px 9px; font-size: 11px; }
+  .fav.on { color: #ffd166; border-color: rgba(255,209,102,.55); background: rgba(255,209,102,.12); }
 
-  .panel-body { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
-  .panel-body::-webkit-scrollbar { width: 9px; }
-  .panel-body::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 8px; border: 3px solid var(--panel); }
+  .actionbar { display: flex; gap: var(--gap); }
+  .actionbar .grow { flex: 1; }
 
-  .section { padding: 13px 0; border-bottom: 1px solid var(--stroke); }
-  .section:last-child { border-bottom: none; }
-  .section-label { display: flex; align-items: center; justify-content: space-between; font-size: 10px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted-2); font-weight: 600; margin-bottom: 10px; }
-  .section-label .link { color: var(--muted); cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 11px; padding: 3px 8px; border: 1px solid var(--stroke); border-radius: 999px; }
-  .section-label .link:hover { color: var(--text); border-color: var(--stroke-2); }
+  /* Seed lives in the header as a chip: click copies, shift-click pastes. */
+  .seed-chip {
+    appearance: none; display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--stroke); border-radius: 999px;
+    padding: 3px 9px; color: var(--muted); font-size: 10.5px; font-family: inherit; transition: .13s;
+  }
+  .seed-chip:hover { color: var(--text); border-color: var(--stroke-2); }
+  .seed-chip b {
+    color: var(--text); font-weight: 600; letter-spacing: .4px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
 
-  /* Seed */
-  .seed-row { display: flex; gap: 7px; align-items: center; }
-  .seed-field { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--stroke); border-radius: var(--r-sm); padding: 7px 10px; }
-  .seed-field span { color: var(--muted-2); font-size: 10px; }
-  .seed-field b { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 600; letter-spacing: .5px; }
-  .mini { padding: 7px 9px; font-size: 11px; }
+  /* ---------- Blocks ---------- */
+  .block { padding: 10px 0; border-bottom: 1px solid var(--stroke); }
+  .block:last-child { border-bottom: none; }
+  .block-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .block-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted-2); font-weight: 700;
+  }
+  .head-note {
+    display: inline-flex; align-items: center; gap: 6px;
+    text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 550; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Shows the colours actually in use — the generated palettes are not in the library. */
+  .mini-swatch {
+    width: 26px; height: 10px; border-radius: 3px; flex: 0 0 26px;
+    border: 1px solid rgba(255,255,255,.12);
+  }
 
-  /* Segmented / chips */
-  .segmented { display: flex; gap: 4px; background: var(--panel-2); padding: 4px; border-radius: var(--r-sm); border: 1px solid var(--stroke); }
-  .seg { flex: 1; text-align: center; padding: 6px 0; border-radius: 5px; color: var(--muted); cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; transition: .12s; }
+  .field-row { display: flex; align-items: center; gap: var(--gap); margin-top: 8px; }
+  .field-label { font-size: 11px; color: var(--muted); font-weight: 550; flex: 0 0 auto; }
+  .field-row .segmented { flex: 1; }
+
+  /* ---------- Palette ---------- */
+  .swatch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .swatch {
+    appearance: none; height: 22px; border-radius: 5px; cursor: pointer; padding: 0;
+    border: 1px solid rgba(255,255,255,.1); transition: .12s; position: relative;
+  }
+  .swatch:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.35); }
+  .swatch.active { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--brand); }
+  .disclosure-btn { width: 100%; margin-top: 7px; justify-content: flex-start; gap: 7px; padding: 6px 9px; }
+  .disclosure-btn .chev {
+    width: 0; height: 0; border-left: 4px solid currentColor; border-top: 3.5px solid transparent;
+    border-bottom: 3.5px solid transparent; transition: transform .16s ease; flex: 0 0 4px;
+  }
+  .disclosure-btn.open .chev { transform: rotate(90deg) translateX(1px); }
+  .disclosure-btn .count {
+    margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted-2);
+    background: var(--panel-3); border-radius: 999px; padding: 1px 7px; font-size: 10px;
+  }
+  .palette-drawer {
+    display: none; margin-top: 8px; max-height: 244px; overflow-y: auto; padding-right: 6px;
+  }
+  .palette-drawer.open { display: block; }
+  .palette-drawer::-webkit-scrollbar { width: 6px; }
+  .palette-drawer::-webkit-scrollbar-track { background: transparent; }
+  .palette-drawer::-webkit-scrollbar-thumb { background: #3a3a46; border-radius: 8px; }
+  .group-head {
+    font-size: 9px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted-2);
+    font-weight: 700; margin: 9px 0 5px;
+  }
+  .group-head:first-child { margin-top: 0; }
+
+  /* ---------- Composition ---------- */
+  .style-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .style-tile {
+    appearance: none; aspect-ratio: 1 / .82; display: flex; align-items: center; justify-content: center;
+    padding: 4px; border-radius: 6px; cursor: pointer; color: var(--muted);
+    background: var(--panel-2); border: 1px solid var(--stroke); transition: .12s;
+  }
+  .style-tile:hover { color: var(--text); border-color: var(--stroke-2); }
+  .style-tile.active { color: #fff; border-color: var(--brand); background: rgba(240,4,127,.16); }
+
+  /* ---------- Chips / segmented ---------- */
+  .chips { display: flex; gap: 4px; }
+  .chip {
+    flex: 1; text-align: center; padding: 5px 0; border-radius: 5px; cursor: pointer; font-size: 11px;
+    background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); font-weight: 550;
+    transition: .12s;
+  }
+  .chip:hover { color: var(--text); }
+  .chip.active { border-color: var(--brand); color: var(--text); background: rgba(240,4,127,.14); }
+  .segmented { display: flex; gap: 3px; background: var(--panel-2); padding: 3px; border-radius: var(--r-sm); border: 1px solid var(--stroke); }
+  .seg {
+    flex: 1; text-align: center; padding: 4px 0; border-radius: 4px; color: var(--muted); cursor: pointer;
+    font-weight: 600; font-size: 11px; font-variant-numeric: tabular-nums; transition: .12s;
+  }
   .seg:hover { color: var(--text); }
   .seg.active { background: linear-gradient(100deg, var(--brand), var(--brand-2)); color: #fff; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { padding: 6px 11px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); cursor: pointer; font-weight: 550; font-size: 11.5px; transition: .12s; }
-  .chip:hover { color: var(--text); }
-  .chip.active { border-color: var(--brand); color: var(--text); background: rgba(240,4,127,.12); }
+  /* ---------- Sliders ---------- */
+  .slider { display: grid; grid-template-columns: 58px 1fr 28px; align-items: center; gap: 9px; height: 24px; }
+  .slider-name { font-size: 11px; color: var(--muted); font-weight: 550; }
+  .slider-val { font-size: 10.5px; color: var(--muted-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .slider:hover .slider-name, .slider:hover .slider-val { color: var(--text); }
+  input[type="range"] {
+    -webkit-appearance: none; width: 100%; height: 3px; border-radius: 3px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg,
+      var(--brand) 0 calc(var(--p, 50) * 1%), var(--stroke-2) calc(var(--p, 50) * 1%) 100%);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--text);
+    border: 2px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.45); transition: background .12s;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb { background: #fff; }
+  .sliders { display: flex; flex-direction: column; gap: 2px; margin-top: 9px; }
 
-  .row2 { display: flex; gap: 10px; align-items: center; }
-  .row2 > * { flex: 1; }
+  /* ---------- Disclosure sections ---------- */
+  details.fold { border-top: 1px solid var(--stroke); }
+  details.fold:first-of-type { border-top: none; }
+  details.fold > summary {
+    display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 9px 0; list-style: none;
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted-2); font-weight: 700;
+  }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary:hover { color: var(--muted); }
+  summary .chev {
+    width: 0; height: 0; border-left: 4px solid currentColor; border-top: 3.5px solid transparent;
+    border-bottom: 3.5px solid transparent; transition: transform .16s ease; flex: 0 0 4px;
+  }
+  details.fold[open] > summary .chev { transform: rotate(90deg) translateX(1px); }
+  summary .sum-note {
+    margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 550;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .fold-body { padding: 0 0 9px; }
 
-  /* Palette */
-  .palette-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
-  .swatch { height: 28px; border-radius: 7px; cursor: pointer; border: 1px solid rgba(255,255,255,.08); transition: .12s; }
-  .swatch:hover { transform: translateY(-1px); }
-  .swatch.active { outline: 2px solid var(--text); outline-offset: 1px; }
+  /* ---------- Locks ---------- */
+  .locks { display: flex; gap: 5px; }
+  .lock {
+    width: 32px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    border-radius: var(--r-sm); background: var(--panel-2); border: 1px solid var(--stroke);
+    color: var(--muted-2); transition: .12s;
+  }
+  .lock .ic { width: 16px; height: 16px; }
+  .lock:hover { color: var(--text); border-color: var(--stroke-2); }
+  .lock.on { color: #fff; border-color: var(--brand); background: rgba(240,4,127,.16); }
 
-  /* Sliders */
-  .slider { margin-bottom: 12px; }
-  .slider:last-child { margin-bottom: 0; }
-  .slider-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
-  .slider-name { font-weight: 550; font-size: 11.5px; }
-  .slider-val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; }
-  input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 4px; background: var(--stroke-2); outline: none; cursor: pointer; }
-  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--text); border: 2px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: .12s; }
-  input[type="range"]::-webkit-slider-thumb:hover { background: var(--brand); }
-
-  /* Locks */
-  .locks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-  .lock { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); cursor: pointer; font-weight: 550; font-size: 11.5px; transition: .12s; }
-  .lock:hover { color: var(--text); }
-  .lock.on { color: var(--text); border-color: var(--brand); background: rgba(240,4,127,.1); }
-  .lock .ic { font-size: 12px; }
-
-  /* Favorites */
-  .fav-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-  .fav-strip::-webkit-scrollbar { height: 7px; }
+  /* ---------- Favorites ---------- */
+  .fav-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .fav-strip::-webkit-scrollbar { height: 6px; }
   .fav-strip::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 8px; }
-  .fav { position: relative; flex: 0 0 auto; width: 72px; height: 46px; border-radius: 7px; overflow: hidden; cursor: pointer; border: 1px solid var(--stroke); background: #fff; }
-  .fav:hover { border-color: var(--brand); }
-  .fav canvas { width: 100%; height: 100%; display: block; }
-  .fav .del { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; line-height: 16px; text-align: center; opacity: 0; transition: .12s; }
-  .fav:hover .del { opacity: 1; }
-  .fav-empty { color: var(--muted-2); font-size: 11px; padding: 10px 0; }
+  .fav-item {
+    position: relative; flex: 0 0 auto; width: 62px; height: 40px; border-radius: 6px; overflow: hidden;
+    cursor: pointer; border: 1px solid var(--stroke); background: #fff;
+  }
+  .fav-item:hover { border-color: var(--brand); }
+  .fav-item canvas { width: 100%; height: 100%; display: block; }
+  .fav-item .del {
+    position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 11px; line-height: 15px; text-align: center;
+    opacity: 0; transition: .12s;
+  }
+  .fav-item:hover .del { opacity: 1; }
+  .fav-empty { color: var(--muted-2); font-size: 11px; padding: 4px 0 8px; }
 
-  /* Size */
-  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-  .preset { padding: 7px 4px; text-align: center; border-radius: 6px; cursor: pointer; background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); font-size: 10.5px; font-weight: 600; transition: .12s; }
+  /* ---------- Export size ---------- */
+  .preset-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px; }
+  .preset {
+    padding: 6px 2px; text-align: center; border-radius: 5px; cursor: pointer; background: var(--panel-2);
+    border: 1px solid var(--stroke); color: var(--muted); font-size: 10px; font-weight: 600; transition: .12s;
+  }
   .preset:hover { color: var(--text); }
-  .preset.active { border-color: var(--brand); color: var(--text); }
-  .size-inputs { display: flex; align-items: center; gap: 8px; }
-  .size-field { flex: 1; display: flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--stroke); border-radius: 6px; padding: 6px 9px; }
-  .size-field span { color: var(--muted-2); font-size: 10.5px; font-weight: 600; }
-  .size-field input { width: 100%; background: transparent; border: none; outline: none; color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .preset.active { border-color: var(--brand); color: var(--text); background: rgba(240,4,127,.12); }
+  .size-inputs { display: flex; align-items: center; gap: var(--gap); }
+  .size-field {
+    flex: 1; display: flex; align-items: center; gap: 5px; background: var(--panel-2);
+    border: 1px solid var(--stroke); border-radius: 5px; padding: 5px 8px;
+  }
+  .size-field:focus-within { border-color: var(--stroke-2); }
+  .size-field span { color: var(--muted-2); font-size: 10px; font-weight: 600; }
+  .size-field input {
+    width: 100%; background: transparent; border: none; outline: none; color: var(--text);
+    font-size: 11.5px; font-family: inherit; font-variant-numeric: tabular-nums;
+  }
   .size-x { color: var(--muted-2); }
 
-  .panel-foot { padding: 11px 16px; border-top: 1px solid var(--stroke); display: flex; gap: 8px; }
-  .hint { color: var(--muted-2); font-size: 10px; text-align: center; padding: 0 16px 10px; }
+  /* The plugin window opens at 900x680; if a host gives it less, the panel
+     yields width first so the preview never collapses to a sliver. */
+  @media (max-width: 780px) {
+    .panel { width: 276px; flex-basis: 276px; }
+    .stage { padding: 14px; }
+    .stage-bar { left: 14px; bottom: 12px; }
+  }
 </style>
 </head>
 <body>
   <div class="app">
     <div class="stage">
       <div class="canvas-wrap"><canvas id="preview"></canvas></div>
-      <div class="stage-badges">
-        <div class="badge" id="badge-size">1600 × 1000</div>
-        <div class="badge" id="badge-style">auto</div>
+      <div class="stage-bar">
+        <span id="badge-size">1600 × 1000</span>
+        <span class="sep"></span>
+        <b id="badge-style">Auto</b>
+        <span class="sep"></span>
+        <b id="badge-palette">Trio</b>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-head">
-        <div class="title-row">
+        <div class="brand">
           <div class="logo"></div>
-          <div>
-            <div class="title">Exzoc Mesh Gradient</div>
-            <div class="subtitle">shape → composition → blur</div>
-          </div>
+          <div class="brand-text">Exzoc Mesh Gradient</div>
+          <button class="seed-chip" id="btn-seed" title="Seed — click to copy, shift-click to paste">
+            <span>#</span><b id="seed-val">000000</b>
+          </button>
         </div>
         <div class="actionbar">
-          <button class="btn btn-primary btn-lg" id="btn-randomize">🎲&nbsp; Randomize</button>
-          <button class="btn icon-btn" id="btn-prev" title="Previous (undo)">⟲</button>
-          <button class="btn icon-btn" id="btn-next" title="Next (redo)">⟳</button>
-          <button class="btn icon-btn fav" id="btn-fav" title="Save to favorites">★</button>
+          <button class="btn icon-btn" id="btn-prev" title="Undo (←)"></button>
+          <button class="btn btn-primary grow" id="btn-randomize" title="New seed (R)">Randomize</button>
+          <button class="btn icon-btn" id="btn-surprise" title="Surprise me — new style, palette, seed (S)"></button>
+          <button class="btn icon-btn" id="btn-next" title="Redo (→)"></button>
+          <button class="btn icon-btn fav" id="btn-fav" title="Save to favorites"></button>
         </div>
       </div>
 
       <div class="panel-body">
-        <div class="section">
-          <div class="section-label">Seed</div>
-          <div class="seed-row">
-            <div class="seed-field"><span>#</span><b id="seed-val">000000</b></div>
-            <button class="btn mini" id="btn-copy-seed">Copy</button>
-            <button class="btn mini" id="btn-paste-seed">Paste</button>
+        <div class="block">
+          <div class="block-head">
+            <span>Palette</span>
+            <span class="head-note">
+              <i class="mini-swatch" id="palette-current"></i><span id="palette-name">Trio</span>
+            </span>
+          </div>
+          <div id="palette-picker"></div>
+          <div class="field-row">
+            <span class="field-label">Colors</span>
+            <div class="segmented" id="count-seg"></div>
+            <button class="btn btn-quiet mini" id="btn-generate" title="Generate a fresh harmonious palette">New</button>
           </div>
         </div>
 
-        <div class="section">
-          <div class="section-label"><span>Palette</span><span class="link" id="btn-generate">✦ Generate</span></div>
-          <div class="palette-grid" id="palette-grid"></div>
-          <div class="row2">
-            <div>
-              <div class="slider-name" style="margin-bottom:6px;color:var(--muted)">Colors</div>
-              <div class="segmented" id="count-seg"></div>
-            </div>
-          </div>
+        <div class="block">
+          <div class="block-head"><span>Composition</span><span class="head-note" id="style-name">Auto</span></div>
+          <div class="style-row" id="style-grid"></div>
         </div>
 
-        <div class="section">
-          <div class="section-label">Shape style</div>
-          <div class="chips" id="style-grid"></div>
+        <div class="block">
+          <div class="block-head"><span>Look</span><span class="head-note" id="look-note">Custom</span></div>
+          <div class="chips" id="look-presets"></div>
+          <div class="sliders" id="sliders"></div>
+          <details class="fold" id="fold-advanced" style="border-top:none;margin-top:6px">
+            <summary><span class="chev"></span><span>Texture &amp; detail</span></summary>
+            <div class="fold-body sliders" id="sliders-advanced"></div>
+          </details>
         </div>
 
-        <div class="section">
-          <div class="section-label">Look</div>
-          <div id="sliders"></div>
-        </div>
-
-        <div class="section">
-          <div class="section-label">Locks</div>
+        <div class="block block-inline">
+          <span class="field-label">Keep on randomize</span>
           <div class="locks" id="locks"></div>
         </div>
 
-        <div class="section">
-          <div class="section-label">Favorites</div>
-          <div class="fav-strip" id="fav-strip"></div>
-        </div>
+        <details class="fold" id="fold-favorites">
+          <summary><span class="chev"></span><span>Favorites</span><span class="sum-note" id="fav-count">0</span></summary>
+          <div class="fold-body"><div class="fav-strip" id="fav-strip"></div></div>
+        </details>
 
-        <div class="section">
-          <div class="section-label">Export size</div>
-          <div class="preset-grid" id="preset-grid"></div>
-          <div class="size-inputs">
-            <div class="size-field"><span>W</span><input id="size-w" type="number" min="64" max="4096" /></div>
-            <div class="size-x">×</div>
-            <div class="size-field"><span>H</span><input id="size-h" type="number" min="64" max="4096" /></div>
+        <details class="fold" id="fold-size">
+          <summary><span class="chev"></span><span>Export size</span><span class="sum-note" id="size-note">1600 × 1000</span></summary>
+          <div class="fold-body">
+            <div class="preset-grid" id="preset-grid"></div>
+            <div class="size-inputs">
+              <div class="size-field"><span>W</span><input id="size-w" type="number" min="64" max="4096" /></div>
+              <div class="size-x">×</div>
+              <div class="size-field"><span>H</span><input id="size-h" type="number" min="64" max="4096" /></div>
+            </div>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="panel-foot">
-        <button class="btn btn-lg" id="btn-export-png">↓ PNG</button>
-        <button class="btn btn-lg" id="btn-export-svg">↓ SVG</button>
-        <button class="btn btn-primary btn-lg" id="btn-add">＋ Figma</button>
+        <button class="btn" id="btn-export-png" title="Download PNG">PNG</button>
+        <button class="btn" id="btn-export-svg" title="Download SVG">SVG</button>
+        <button class="btn btn-primary grow" id="btn-add" title="Add to Figma (Enter)">Add to Figma</button>
       </div>
-      <div class="hint"><b>R</b> randomize · <b>←</b>/<b>→</b> history · <b>Enter</b> add</div>
+      <div class="hint"><b>R</b> randomize · <b>S</b> surprise · <b>←</b>/<b>→</b> history · <b>Enter</b> add</div>
     </div>
   </div>
 
