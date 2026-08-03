@@ -97,13 +97,15 @@ Duo / Orbit / Scatter — далее **Blur**, **Intensity**, **Size**, **Cluste
 
 ## Скриншоты
 
-| Single | Spectrum |
+| Stack · Aurora | Duo · Electric |
 |---|---|
-| ![Single](promo/screenshot-1-single.png) | ![Spectrum](promo/screenshot-2-spectrum.png) |
+| ![Stack · Aurora](promo/screenshot-1-stack.png) | ![Duo · Electric](promo/screenshot-2-duo.png) |
 
-| Duo | Orbit |
+| Scatter · Signature | Stack · Magenta Neon |
 |---|---|
-| ![Duo](promo/screenshot-3-duo.png) | ![Orbit](promo/screenshot-4-orbit.png) |
+| ![Scatter · Signature](promo/screenshot-3-scatter.png) | ![Stack · Magenta Neon](promo/screenshot-4-stack-neon.png) |
+
+![Duo · Ocean](promo/screenshot-5-duo-ocean.png)
 
 Интерфейс плагина:
 
