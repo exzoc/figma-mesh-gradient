@@ -17,48 +17,45 @@ const shotUrl = pathToFileURL(resolve(root, 'dist/shot.html')).href;
 const uiUrl = pathToFileURL(resolve(root, 'dist/ui.html')).href;
 const galleryUrl = pathToFileURL(resolve(root, 'dist/gallery.html')).href;
 
+// Every frame below was picked off a contact sheet — see scripts/promo-candidates.mjs.
+// LOOK is the zone that reads best: large masses, generous blur, low turbulence,
+// so colour fills the frame instead of floating in white.
+const LOOK = {
+  blur: 0.7, intensity: 1, size: 1, cluster: 0.44,
+  turbulence: 0.28, turbulenceScale: 0.36, noise: 0.3,
+};
+
 const shots = [
   {
     name: 'cover', w: 1920, h: 960,
-    cfg: { palette: 'spectrum', wordmark: true, state: {
-      seed: 0x7ac3f1, shapeStyle: 'stack', turbulence: 0.3, turbulenceScale: 0.42,
-      cluster: 0.5, size: 0.7, blur: 0.56, intensity: 0.95, noise: 0.3 } },
+    cfg: { palette: 'signature', wordmark: true,
+      state: { ...LOOK, seed: 0x51e3c4, shapeStyle: 'spectrum' } },
   },
   {
-    name: 'screenshot-1-single', w: 1600, h: 1000,
-    cfg: { palette: 'punch', state: {
-      seed: 0x11a2, shapeStyle: 'single', turbulence: 0.5, turbulenceScale: 0.38,
-      cluster: 0.6, size: 0.82, blur: 0.5, intensity: 0.95, noise: 0.32 } },
+    name: 'screenshot-1-stack', w: 1600, h: 1000,
+    cfg: { palette: 'aurora', state: { ...LOOK, seed: 0x51e3c4, shapeStyle: 'stack' } },
   },
   {
-    name: 'screenshot-2-spectrum', w: 1600, h: 1000,
-    cfg: { palette: 'signature', state: {
-      seed: 0x2b77, shapeStyle: 'spectrum', turbulence: 0.16, turbulenceScale: 0.4,
-      cluster: 0.5, size: 0.66, blur: 0.5, intensity: 0.95, noise: 0.3 } },
+    name: 'screenshot-2-duo', w: 1600, h: 1000,
+    cfg: { palette: 'electric', state: { ...LOOK, seed: 0x2b77a1, shapeStyle: 'duo' } },
   },
   {
-    name: 'screenshot-3-duo', w: 1600, h: 1000,
-    cfg: { palette: 'electric', state: {
-      seed: 0x3c19, shapeStyle: 'duo', turbulence: 0.36, turbulenceScale: 0.5,
-      cluster: 0.5, size: 0.62, blur: 0.52, intensity: 0.95, noise: 0.32 } },
+    name: 'screenshot-3-scatter', w: 1600, h: 1000,
+    cfg: { palette: 'signature', state: { ...LOOK, seed: 0x51e3c4, shapeStyle: 'scatter' } },
   },
   {
-    name: 'screenshot-4-orbit', w: 1600, h: 1000,
-    cfg: { palette: 'neon', state: {
-      seed: 0x8c21, shapeStyle: 'orbit', turbulence: 0.32, turbulenceScale: 0.45,
-      cluster: 0.33, size: 0.58, blur: 0.5, intensity: 0.95, noise: 0.3 } },
+    name: 'screenshot-4-stack-neon', w: 1600, h: 1000,
+    cfg: { palette: 'magenta-neon', state: { ...LOOK, seed: 0x7ac3f1, shapeStyle: 'stack' } },
   },
   {
-    name: 'screenshot-5-stack', w: 1600, h: 1000,
-    cfg: { palette: 'sunset', state: {
-      seed: 0x5f0a, shapeStyle: 'stack', turbulence: 0.24, turbulenceScale: 0.4,
-      cluster: 0.55, size: 0.66, blur: 0.5, intensity: 0.95, noise: 0.3 } },
+    name: 'screenshot-5-duo-ocean', w: 1600, h: 1000,
+    cfg: { palette: 'ocean', state: { ...LOOK, seed: 0x7ac3f1, shapeStyle: 'duo' } },
   },
   {
+    // Square icon: one mass, tighter blur so it survives being shown at 32px.
     name: 'icon', w: 512, h: 512,
-    cfg: { palette: 'neon', state: {
-      seed: 0x2f5c, shapeStyle: 'single', turbulence: 0.34, turbulenceScale: 0.42,
-      cluster: 0.5, size: 0.78, blur: 0.42, intensity: 1, noise: 0.12 } },
+    cfg: { palette: 'magenta-neon', state: {
+      ...LOOK, seed: 0x7ac3f1, shapeStyle: 'single', blur: 0.5, cluster: 0.6, noise: 0.12 } },
   },
 ];
 
@@ -78,8 +75,8 @@ for (const s of shots) {
   console.log('saved', s.name);
 }
 
-// Plugin UI shot.
-await page.setViewportSize({ width: 900, height: 680 });
+// Plugin UI shot — matches UI_WIDTH / UI_HEIGHT in src/code.ts.
+await page.setViewportSize({ width: 900, height: 720 });
 await page.goto(uiUrl);
 await page.waitForTimeout(500);
 await page.screenshot({ path: resolve(out, 'plugin-ui.png') });

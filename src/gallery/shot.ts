@@ -35,4 +35,46 @@ function render(cfg: ShotConfig): void {
   mark.style.display = cfg.wordmark ? 'flex' : 'none';
 }
 
-(window as unknown as { renderShot: (cfg: ShotConfig) => void }).renderShot = render;
+/**
+ * Contact sheet of candidate frames, so promo shots can be chosen by looking at
+ * a grid instead of rendering one guess at a time.
+ */
+function renderSheet(items: { label: string; cfg: ShotConfig }[], cols: number,
+                     cellW: number, cellH: number): void {
+  const canvas = document.getElementById('c') as HTMLCanvasElement;
+  canvas.style.display = 'none';
+  const sheet = document.getElementById('sheet') as HTMLElement;
+  sheet.classList.add('on');
+  sheet.style.gridTemplateColumns = `repeat(${cols}, ${cellW}px)`;
+  sheet.innerHTML = '';
+
+  for (const item of items) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    const c = document.createElement('canvas');
+    const dpr = 2;
+    c.style.width = cellW + 'px';
+    c.style.height = cellH + 'px';
+    c.width = cellW * dpr;
+    c.height = cellH * dpr;
+    cell.appendChild(c);
+
+    let s = createDefaultState();
+    s = { ...s, ...(item.cfg.state || {}) };
+    s = applyCuratedPalette(s, getPalette(item.cfg.palette || 'signature'));
+    renderPreview(buildRenderSpec({ ...s, width: cellW, height: cellH }), c);
+
+    const cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = item.label;
+    cell.appendChild(cap);
+    sheet.appendChild(cell);
+  }
+}
+
+const api = window as unknown as {
+  renderShot: (cfg: ShotConfig) => void;
+  renderSheet: typeof renderSheet;
+};
+api.renderShot = render;
+api.renderSheet = renderSheet;

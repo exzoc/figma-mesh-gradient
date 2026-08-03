@@ -47,24 +47,25 @@ function card(state: GradientState, w: number, h: number, label?: string): HTMLE
   return el;
 }
 
+// Shared look — the zone the engine reads best in (see scripts/screenshots.mjs).
+const LOOK = {
+  blur: 0.7, intensity: 1, size: 1, cluster: 0.44,
+  turbulence: 0.28, turbulenceScale: 0.36, noise: 0.3,
+};
+
 const HERO: Variant = {
-  seed: 0x7ac3f1, style: 'stack', palette: 'spectrum', label: 'Spectrum',
-  over: { turbulence: 0.3, turbulenceScale: 0.42, cluster: 0.5, size: 0.72, blur: 0.55, intensity: 0.95, noise: 0.32 },
+  seed: 0x51e3c4, style: 'spectrum', palette: 'signature', label: 'Spectrum',
+  over: { ...LOOK },
 };
 
 const TILES: Variant[] = [
-  { seed: 0x11a2, style: 'single', palette: 'punch', label: 'Single · Punch',
-    over: { turbulence: 0.55, turbulenceScale: 0.38, size: 0.82, blur: 0.5, cluster: 0.6 } },
-  { seed: 0x2b77, style: 'spectrum', palette: 'signature', label: 'Spectrum · Signature',
-    over: { turbulence: 0.16, turbulenceScale: 0.4, size: 0.66, blur: 0.5, cluster: 0.5 } },
-  { seed: 0x3c19, style: 'duo', palette: 'electric', label: 'Duo · Electric',
-    over: { turbulence: 0.36, turbulenceScale: 0.5, size: 0.62, blur: 0.52, cluster: 0.5 } },
-  { seed: 0x4d5e, style: 'orbit', palette: 'neon', label: 'Orbit · Neon',
-    over: { turbulence: 0.32, turbulenceScale: 0.45, size: 0.6, blur: 0.5, cluster: 0.45 } },
-  { seed: 0x5f0a, style: 'stack', palette: 'sunset', label: 'Stack · Sunset',
-    over: { turbulence: 0.24, turbulenceScale: 0.4, size: 0.66, blur: 0.5, cluster: 0.55 } },
-  { seed: 0x6b2d, style: 'scatter', palette: 'aurora', label: 'Scatter · Aurora',
-    over: { turbulence: 0.42, turbulenceScale: 0.5, size: 0.5, blur: 0.5, cluster: 0.32 } },
+  { seed: 0x51e3c4, style: 'stack', palette: 'aurora', label: 'Stack · Aurora', over: { ...LOOK } },
+  { seed: 0x2b77a1, style: 'duo', palette: 'electric', label: 'Duo · Electric', over: { ...LOOK } },
+  { seed: 0x51e3c4, style: 'scatter', palette: 'signature', label: 'Scatter · Signature', over: { ...LOOK } },
+  { seed: 0x7ac3f1, style: 'stack', palette: 'magenta-neon', label: 'Stack · Magenta Neon', over: { ...LOOK } },
+  { seed: 0x7ac3f1, style: 'duo', palette: 'ocean', label: 'Duo · Ocean', over: { ...LOOK } },
+  { seed: 0x7ac3f1, style: 'single', palette: 'punch', label: 'Single · Punch',
+    over: { ...LOOK, cluster: 0.6 } },
 ];
 
 function build(): void {
