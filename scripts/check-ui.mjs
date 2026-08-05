@@ -95,10 +95,10 @@ await page.waitForTimeout(400);
 // Set directly rather than toggling: adding a favorite above already opens
 // fold-favorites on its own, so a blind click here would close it instead.
 await page.evaluate(() => {
-  document.querySelector('#fold-favorites').open = true;
-  document.querySelector('#fold-size').open = true;
+  document.querySelector('#fold-favorites').classList.add('is-open');
+  document.querySelector('#fold-size').classList.add('is-open');
 });
-await page.waitForTimeout(250);
+await page.waitForTimeout(400); // outlast the .24s fold-open transition
 
 const report = await page.evaluate(() => {
   const body = document.querySelector('.panel-body');
@@ -117,12 +117,12 @@ await page.screenshot({ path: resolve(out, 'ui-expanded.png') });
 
 // Collapse the disclosures again and measure the default, first-open state.
 await page.evaluate(() => {
-  document.querySelector('#fold-favorites').open = false;
-  document.querySelector('#fold-size').open = false;
-  document.querySelector('#fold-advanced').open = false;
+  document.querySelector('#fold-favorites').classList.remove('is-open');
+  document.querySelector('#fold-size').classList.remove('is-open');
+  document.querySelector('#fold-advanced').classList.remove('is-open');
 });
 await page.click('#palette-picker .disclosure-btn');
-await page.waitForTimeout(250);
+await page.waitForTimeout(400); // outlast the .24s/.26s fold/drawer collapse transitions
 const collapsedScroll = await page.evaluate(() => {
   const b = document.querySelector('.panel-body');
   return b.scrollHeight - b.clientHeight;

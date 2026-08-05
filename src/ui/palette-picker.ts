@@ -39,14 +39,16 @@ export class PalettePicker {
     this.toggle.addEventListener('click', () => this.setOpen(!this.open));
 
     this.drawer = el('div', 'palette-drawer');
+    const drawerInner = el('div', 'drawer-inner');
     for (const group of PALETTE_GROUPS) {
       const items = PALETTES.filter((p) => p.group === group && group !== QUICK_GROUP);
       if (!items.length) continue;
-      this.drawer.appendChild(el('div', 'group-head', group));
+      drawerInner.appendChild(el('div', 'group-head', group));
       const grid = el('div', 'swatch-grid');
       for (const p of items) grid.appendChild(this.tile(p));
-      this.drawer.appendChild(grid);
+      drawerInner.appendChild(grid);
     }
+    this.drawer.appendChild(drawerInner);
 
     this.root.appendChild(strip);
     this.root.appendChild(this.toggle);

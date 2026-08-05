@@ -14,10 +14,11 @@
     --text: #ececf1;
     --muted: #8b8b98;
     --muted-2: #83838f;
-    --brand: #FF5A00;
-    --on-brand: #0c0c0f;
+    --brand: #1D82FF;
+    --on-brand: #ffffff;
     --r-sm: 6px;
     --gap: 6px;
+    --ease: cubic-bezier(.16, 1, .3, 1);
   }
   * { box-sizing: border-box; }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
@@ -38,6 +39,13 @@
     position: relative; max-width: 100%; max-height: 100%; border-radius: 14px; overflow: hidden;
     background: #fff; box-shadow: 0 30px 70px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
   }
+  /* A soft breath on every new generation (Randomize/Surprise/etc) — signals
+     that something changed without the flat image swap reading as a jump cut. */
+  @keyframes canvasPulse {
+    0% { opacity: .85; transform: scale(.99); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .canvas-wrap.pulse { animation: canvasPulse .28s var(--ease); }
   #preview { display: block; max-width: 100%; max-height: 100%; }
   .stage-bar {
     position: absolute; left: 24px; bottom: 20px; display: flex; align-items: center; gap: 8px;
@@ -73,7 +81,7 @@
   .btn {
     appearance: none; border: 1px solid var(--stroke-2); background: var(--panel-2); color: var(--text);
     border-radius: var(--r-sm); padding: 8px 11px; font-size: 11.5px; font-weight: 550; cursor: pointer;
-    transition: .13s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: .16s var(--ease); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     font-family: inherit;
   }
   .btn:hover { border-color: #454550; background: var(--panel-3); }
@@ -83,9 +91,11 @@
   .btn-primary {
     border: none; color: var(--on-brand); font-weight: 700;
     background: var(--brand);
-    box-shadow: 0 6px 16px -8px rgba(255,90,0,.55);
+    box-shadow: 0 6px 16px -8px rgba(29,130,255,.55);
   }
-  .btn-primary:hover { filter: brightness(1.08); }
+  /* .btn:hover sets a gray background at equal specificity — without an
+     explicit background here it wins, leaving the primary button gray. */
+  .btn-primary:hover { filter: brightness(1.08); background: var(--brand); border-color: transparent; }
   .btn-quiet { background: transparent; border-color: var(--stroke); color: var(--muted); }
   .btn-quiet:hover { color: var(--text); }
   .icon-btn { width: 32px; flex: 0 0 32px; padding: 0; }
@@ -100,7 +110,7 @@
   .seed-chip {
     appearance: none; display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
     background: var(--panel-2); border: 1px solid var(--stroke); border-radius: 999px;
-    padding: 3px 9px; color: var(--muted); font-size: 10.5px; font-family: inherit; transition: .13s;
+    padding: 3px 9px; color: var(--muted); font-size: 10.5px; font-family: inherit; transition: .16s var(--ease);
   }
   .seed-chip:hover { color: var(--text); border-color: var(--stroke-2); }
   .seed-chip b {
@@ -135,27 +145,34 @@
   .swatch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
   .swatch {
     appearance: none; height: 22px; border-radius: 5px; cursor: pointer; padding: 0;
-    border: 1px solid rgba(255,255,255,.1); transition: .12s; position: relative;
+    border: 1px solid rgba(255,255,255,.1); transition: .16s var(--ease); position: relative;
   }
   .swatch:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.35); }
   .swatch.active { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--brand); }
   .disclosure-btn { width: 100%; margin-top: 7px; justify-content: flex-start; gap: 7px; padding: 6px 9px; }
   .disclosure-btn .chev {
     width: 0; height: 0; border-left: 4px solid currentColor; border-top: 3.5px solid transparent;
-    border-bottom: 3.5px solid transparent; transition: transform .16s ease; flex: 0 0 4px;
+    border-bottom: 3.5px solid transparent; transition: transform .2s var(--ease); flex: 0 0 4px;
   }
   .disclosure-btn.open .chev { transform: rotate(90deg) translateX(1px); }
   .disclosure-btn .count {
     margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted-2);
     background: var(--panel-3); border-radius: 999px; padding: 1px 7px; font-size: 10px;
   }
+  /* Grid-rows 0fr->1fr rather than display:none/block, so opening/closing eases
+     instead of snapping. The drawer's own scroll area lives on the child, since
+     the collapsing element can't also own max-height/overflow-y scrolling. */
   .palette-drawer {
-    display: none; margin-top: 8px; max-height: 244px; overflow-y: auto; padding-right: 6px;
+    display: grid; grid-template-rows: 0fr; overflow: hidden;
+    transition: grid-template-rows .26s var(--ease), margin-top .26s var(--ease);
   }
-  .palette-drawer.open { display: block; }
-  .palette-drawer::-webkit-scrollbar { width: 6px; }
-  .palette-drawer::-webkit-scrollbar-track { background: transparent; }
-  .palette-drawer::-webkit-scrollbar-thumb { background: #3a3a46; border-radius: 8px; }
+  .palette-drawer.open { grid-template-rows: 1fr; margin-top: 8px; }
+  .palette-drawer > .drawer-inner {
+    overflow: hidden auto; min-height: 0; max-height: 244px; padding-right: 6px;
+  }
+  .palette-drawer::-webkit-scrollbar, .drawer-inner::-webkit-scrollbar { width: 6px; }
+  .palette-drawer::-webkit-scrollbar-track, .drawer-inner::-webkit-scrollbar-track { background: transparent; }
+  .palette-drawer::-webkit-scrollbar-thumb, .drawer-inner::-webkit-scrollbar-thumb { background: #3a3a46; border-radius: 8px; }
   .group-head {
     font-size: 9px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted-2);
     font-weight: 700; margin: 9px 0 5px;
@@ -167,24 +184,24 @@
   .style-tile {
     appearance: none; aspect-ratio: 1 / .82; display: flex; align-items: center; justify-content: center;
     padding: 4px; border-radius: 6px; cursor: pointer; color: var(--muted);
-    background: var(--panel-2); border: 1px solid var(--stroke); transition: .12s;
+    background: var(--panel-2); border: 1px solid var(--stroke); transition: .16s var(--ease);
   }
   .style-tile:hover { color: var(--text); border-color: var(--stroke-2); }
-  .style-tile.active { color: #fff; border-color: var(--brand); background: rgba(255,90,0,.16); }
+  .style-tile.active { color: #fff; border-color: var(--brand); background: rgba(29,130,255,.16); }
 
   /* ---------- Chips / segmented ---------- */
   .chips { display: flex; gap: 4px; }
   .chip {
     flex: 1; text-align: center; padding: 5px 0; border-radius: 5px; cursor: pointer; font-size: 11px;
     background: var(--panel-2); border: 1px solid var(--stroke); color: var(--muted); font-weight: 550;
-    transition: .12s;
+    transition: .16s var(--ease);
   }
   .chip:hover { color: var(--text); }
-  .chip.active { border-color: var(--brand); color: var(--text); background: rgba(255,90,0,.14); }
+  .chip.active { border-color: var(--brand); color: var(--text); background: rgba(29,130,255,.14); }
   .segmented { display: flex; gap: 3px; background: var(--panel-2); padding: 3px; border-radius: var(--r-sm); border: 1px solid var(--stroke); }
   .seg {
     flex: 1; text-align: center; padding: 4px 0; border-radius: 4px; color: var(--muted); cursor: pointer;
-    font-weight: 600; font-size: 11px; font-variant-numeric: tabular-nums; transition: .12s;
+    font-weight: 600; font-size: 11px; font-variant-numeric: tabular-nums; transition: .16s var(--ease);
   }
   .seg:hover { color: var(--text); }
   .seg.active { background: var(--brand); color: var(--on-brand); }
@@ -201,7 +218,7 @@
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--text);
-    border: 2px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.45); transition: background .12s;
+    border: 2px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.45); transition: background .16s var(--ease);
   }
   input[type="range"]:hover::-webkit-slider-thumb { background: #fff; }
   .sliders { display: flex; flex-direction: column; gap: 2px; margin-top: 9px; }
@@ -217,33 +234,51 @@
   details.fold > summary:hover { color: var(--muted); }
   summary .chev {
     width: 0; height: 0; border-left: 4px solid currentColor; border-top: 3.5px solid transparent;
-    border-bottom: 3.5px solid transparent; transition: transform .16s ease; flex: 0 0 4px;
+    border-bottom: 3.5px solid transparent; transition: transform .2s var(--ease); flex: 0 0 4px;
   }
-  details.fold[open] > summary .chev { transform: rotate(90deg) translateX(1px); }
+  /* .is-open (not [open]) drives the visual state: the <details> element itself
+     stays permanently open (see Controls.restoreFolds) so its content never hits
+     the native display:none, which cannot be transitioned. */
+  details.fold.is-open > summary .chev { transform: rotate(90deg) translateX(1px); }
   summary .sum-note {
     margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 550;
     color: var(--muted); font-variant-numeric: tabular-nums;
   }
-  .fold-body { padding: 0 0 9px; }
+  /* Padding lives here, conditional on .is-open, not on .fold-content: padding
+     on a grid item is part of its border box and does not shrink away just
+     because the item's own overflow is hidden, so a fixed padding there would
+     leave a residual gap even at grid-template-rows: 0fr. */
+  .fold-body {
+    display: grid; grid-template-rows: 0fr; overflow: hidden; padding: 0;
+    transition: grid-template-rows .24s var(--ease), padding .24s var(--ease);
+  }
+  details.fold.is-open .fold-body { grid-template-rows: 1fr; padding: 2px 0 9px; }
+  .fold-content { overflow: hidden; min-height: 0; }
+  .fold-content.sliders { margin-top: 0; }
 
   /* ---------- Locks ---------- */
   .locks { display: flex; gap: 5px; }
   .lock {
     width: 32px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer;
     border-radius: var(--r-sm); background: var(--panel-2); border: 1px solid var(--stroke);
-    color: var(--muted-2); transition: .12s;
+    color: var(--muted-2); transition: .16s var(--ease);
   }
   .lock .ic { width: 16px; height: 16px; }
   .lock:hover { color: var(--text); border-color: var(--stroke-2); }
-  .lock.on { color: #fff; border-color: var(--brand); background: rgba(255,90,0,.16); }
+  .lock.on { color: #fff; border-color: var(--brand); background: rgba(29,130,255,.16); }
 
   /* ---------- Favorites ---------- */
   .fav-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
   .fav-strip::-webkit-scrollbar { height: 6px; }
   .fav-strip::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 8px; }
+  @keyframes favIn {
+    from { opacity: 0; transform: scale(.9) translateY(4px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
   .fav-item {
     position: relative; flex: 0 0 auto; width: 62px; height: 40px; border-radius: 6px; overflow: hidden;
     cursor: pointer; border: 1px solid var(--stroke); background: #fff;
+    transition: border-color .16s var(--ease); animation: favIn .22s var(--ease);
   }
   .fav-item:hover { border-color: var(--brand); }
   .fav-item canvas { width: 100%; height: 100%; display: block; }
@@ -251,7 +286,7 @@
     appearance: none; border: none; padding: 0; cursor: pointer; font-family: inherit;
     position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; border-radius: 50%;
     background: rgba(0,0,0,.6); color: #fff; font-size: 11px; line-height: 15px; text-align: center;
-    opacity: 0; transition: .12s;
+    opacity: 0; transition: .16s var(--ease);
   }
   .fav-item:hover .del, .fav-item:focus-within .del { opacity: 1; }
   .fav-empty { color: var(--muted-2); font-size: 11px; padding: 4px 0 8px; }
@@ -260,14 +295,15 @@
   .preset-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px; }
   .preset {
     padding: 6px 2px; text-align: center; border-radius: 5px; cursor: pointer; background: var(--panel-2);
-    border: 1px solid var(--stroke); color: var(--muted); font-size: 10px; font-weight: 600; transition: .12s;
+    border: 1px solid var(--stroke); color: var(--muted); font-size: 10px; font-weight: 600; transition: .16s var(--ease);
   }
   .preset:hover { color: var(--text); }
-  .preset.active { border-color: var(--brand); color: var(--text); background: rgba(255,90,0,.12); }
+  .preset.active { border-color: var(--brand); color: var(--text); background: rgba(29,130,255,.12); }
   .size-inputs { display: flex; align-items: center; gap: var(--gap); }
   .size-field {
     flex: 1; display: flex; align-items: center; gap: 5px; background: var(--panel-2);
     border: 1px solid var(--stroke); border-radius: 5px; padding: 5px 8px;
+    transition: border-color .16s var(--ease);
   }
   .size-field:focus-within { border-color: var(--stroke-2); }
   .size-field span { color: var(--muted-2); font-size: 10px; font-weight: 600; }
@@ -344,7 +380,7 @@
           <div class="sliders" id="sliders"></div>
           <details class="fold" id="fold-advanced" style="border-top:none;margin-top:6px">
             <summary><span class="chev"></span><span>Texture &amp; detail</span></summary>
-            <div class="fold-body sliders" id="sliders-advanced"></div>
+            <div class="fold-body"><div class="fold-content sliders" id="sliders-advanced"></div></div>
           </details>
         </div>
 
@@ -355,17 +391,19 @@
 
         <details class="fold" id="fold-favorites">
           <summary><span class="chev"></span><span>Favorites</span><span class="sum-note" id="fav-count">0</span></summary>
-          <div class="fold-body"><div class="fav-strip" id="fav-strip"></div></div>
+          <div class="fold-body"><div class="fold-content"><div class="fav-strip" id="fav-strip"></div></div></div>
         </details>
 
         <details class="fold" id="fold-size">
           <summary><span class="chev"></span><span>Export size</span><span class="sum-note" id="size-note">1600 × 1000</span></summary>
           <div class="fold-body">
-            <div class="preset-grid" id="preset-grid"></div>
-            <div class="size-inputs">
-              <div class="size-field"><span>W</span><input id="size-w" type="number" min="64" max="4096" /></div>
-              <div class="size-x">×</div>
-              <div class="size-field"><span>H</span><input id="size-h" type="number" min="64" max="4096" /></div>
+            <div class="fold-content">
+              <div class="preset-grid" id="preset-grid"></div>
+              <div class="size-inputs">
+                <div class="size-field"><span>W</span><input id="size-w" type="number" min="64" max="4096" /></div>
+                <div class="size-x">×</div>
+                <div class="size-field"><span>H</span><input id="size-h" type="number" min="64" max="4096" /></div>
+              </div>
             </div>
           </div>
         </details>

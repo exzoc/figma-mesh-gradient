@@ -248,21 +248,43 @@ export class Controls {
     }
   }
 
-  /** Disclosure state survives reopening the plugin — it is a user preference. */
+  /**
+   * Disclosure state survives reopening the plugin — it is a user preference.
+   *
+   * The <details> element itself is forced permanently open: the browser hides
+   * a closed details' content the same way display:none does, which can't be
+   * transitioned. `.is-open` drives the actual visual state instead, so
+   * .fold-body's grid-rows can animate opening and closing.
+   */
+  private foldState: Record<string, boolean> = {};
+
   private restoreFolds(): void {
     const ids = ['fold-advanced', 'fold-favorites', 'fold-size'];
-    let saved: Record<string, boolean> = {};
     try {
-      saved = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') as Record<string, boolean>;
-    } catch { saved = {}; }
+      this.foldState = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') as Record<string, boolean>;
+    } catch { this.foldState = {}; }
     for (const id of ids) {
       const el = $(id) as HTMLDetailsElement;
-      if (saved[id]) el.open = true;
-      el.addEventListener('toggle', () => {
-        saved[id] = el.open;
-        try { localStorage.setItem(FOLD_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+      el.open = true;
+      this.applyFold(el, !!this.foldState[id]);
+      const summary = el.querySelector('summary') as HTMLElement;
+      summary.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.setFoldOpen(id, !el.classList.contains('is-open'));
       });
     }
+  }
+
+  private applyFold(el: HTMLDetailsElement, open: boolean): void {
+    el.classList.toggle('is-open', open);
+    el.querySelector('summary')?.setAttribute('aria-expanded', String(open));
+  }
+
+  /** Opens or closes a fold programmatically (e.g. auto-reveal on save) as if the user had. */
+  setFoldOpen(id: string, open: boolean): void {
+    this.applyFold($(id) as HTMLDetailsElement, open);
+    this.foldState[id] = open;
+    try { localStorage.setItem(FOLD_KEY, JSON.stringify(this.foldState)); } catch { /* ignore */ }
   }
 
   private commitSize(): void {

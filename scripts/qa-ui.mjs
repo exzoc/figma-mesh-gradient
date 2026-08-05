@@ -157,11 +157,14 @@ await step('sliders: manual drag + dblclick reset', async () => {
 });
 
 await step('advanced sliders disclosure', async () => {
-  const before = await page.evaluate(() => document.querySelector('#fold-advanced').open);
+  const before = await page.evaluate(() => document.querySelector('#fold-advanced').classList.contains('is-open'));
   await page.click('#fold-advanced summary');
-  await page.waitForTimeout(50);
-  const after = await page.evaluate(() => document.querySelector('#fold-advanced').open);
+  await page.waitForTimeout(300); // grid-rows transition
+  const after = await page.evaluate(() => document.querySelector('#fold-advanced').classList.contains('is-open'));
   check('Texture & detail disclosure toggles open', after !== before);
+  const ariaAfter = await page.evaluate(() =>
+    document.querySelector('#fold-advanced summary').getAttribute('aria-expanded'));
+  check('Texture & detail summary reflects aria-expanded', ariaAfter === String(after));
 });
 
 await step('locks', async () => {
@@ -175,7 +178,7 @@ await step('locks', async () => {
 await step('favorites: add auto-opens the disclosure', async () => {
   await page.click('#btn-fav');
   await page.waitForTimeout(600); // flash animation
-  const open = await page.evaluate(() => document.querySelector('#fold-favorites').open);
+  const open = await page.evaluate(() => document.querySelector('#fold-favorites').classList.contains('is-open'));
   check('adding a favorite auto-opens the Favorites disclosure', open);
   check('adding a favorite increments the count', (await page.textContent('#fav-count')) === '1');
   const favItems = await page.$$('#fav-strip .fav-item');
@@ -188,7 +191,7 @@ await step('favorites: apply via keyboard, then remove', async () => {
   const del = await page.$('#fav-strip .fav-item .del');
   check('delete control is a real <button>', await del.evaluate((el) => el.tagName === 'BUTTON'));
   await del.focus();
-  await page.waitForTimeout(150); // let the .12s opacity transition settle
+  await page.waitForTimeout(250); // let the opacity transition settle
   const opacityOnFocus = await del.evaluate((el) => getComputedStyle(el).opacity);
   check('delete button becomes visible on keyboard focus', opacityOnFocus === '1');
   await page.click('#fav-strip .fav-item .del');
@@ -198,7 +201,7 @@ await step('favorites: apply via keyboard, then remove', async () => {
 });
 
 await step('export size', async () => {
-  await page.evaluate(() => { document.querySelector('#fold-size').open = true; });
+  await page.evaluate(() => { document.querySelector('#fold-size').classList.add('is-open'); });
   await page.click('.preset[data-w="1080"][data-h="1920"]');
   await page.waitForTimeout(50);
   check('size preset 9:16 updates the note', (await page.textContent('#size-note')) === '1080 × 1920');
@@ -241,10 +244,10 @@ await step('Add to Figma posts a message to the host', async () => {
 });
 
 await step('fold state persists across reload', async () => {
-  const advBefore = await page.evaluate(() => document.querySelector('#fold-advanced').open);
+  const advBefore = await page.evaluate(() => document.querySelector('#fold-advanced').classList.contains('is-open'));
   await page.reload();
   await page.waitForTimeout(300);
-  const advAfter = await page.evaluate(() => document.querySelector('#fold-advanced').open);
+  const advAfter = await page.evaluate(() => document.querySelector('#fold-advanced').classList.contains('is-open'));
   check('fold state persists across reload (localStorage)', advAfter === advBefore);
 });
 

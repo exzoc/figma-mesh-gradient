@@ -67,15 +67,23 @@ function refresh(): void {
 }
 
 // A new generation goes onto the history stack; live tweaks replace in place.
-function commit(next: GradientState): void { history.commit(next); refresh(); }
+function commit(next: GradientState): void { history.commit(next); refresh(); pulsePreview(); }
 function replace(next: GradientState): void { history.replace(next); refresh(); }
+
+/** A soft breath on the preview so a new generation reads as a change, not a jump cut. */
+function pulsePreview(): void {
+  const wrap = document.querySelector('.canvas-wrap') as HTMLElement;
+  wrap.classList.remove('pulse');
+  void wrap.offsetWidth; // restart the animation if it's still mid-flight
+  wrap.classList.add('pulse');
+}
 
 const controls = new Controls({
   onRandomize: () => commit(randomizeState(state())),
   onSurprise: () => commit(surpriseMe(state())),
   onPrev: () => { history.undo(); refresh(); },
   onNext: () => { history.redo(); refresh(); },
-  onFavorite: () => { favorites.add(state()); flashFav(); renderFavorites(); openFavorites(); },
+  onFavorite: () => { favorites.add(state()); flashFav(); renderFavorites(); controls.setFoldOpen('fold-favorites', true); },
   onCopySeed: () => void copyText(seedHex(state().seed)),
   onPasteSeed: () => void pasteSeed(),
   onPalette: (id) => commit(applyCuratedPalette(state(), getPalette(id))),
@@ -147,12 +155,6 @@ function flashFav(): void {
   const btn = document.getElementById('btn-fav') as HTMLElement;
   btn.classList.add('on');
   setTimeout(() => btn.classList.remove('on'), 500);
-}
-
-// A save that stays hidden behind a closed disclosure looks like it did
-// nothing — pop it open so the new item is actually visible.
-function openFavorites(): void {
-  (document.getElementById('fold-favorites') as HTMLDetailsElement).open = true;
 }
 
 // ---------- export / messaging ----------
