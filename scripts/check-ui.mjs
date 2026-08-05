@@ -92,8 +92,12 @@ await page.click('#btn-fav');
 await page.click('#btn-seed');
 await page.waitForTimeout(400);
 
-await page.click('#fold-favorites summary');
-await page.click('#fold-size summary');
+// Set directly rather than toggling: adding a favorite above already opens
+// fold-favorites on its own, so a blind click here would close it instead.
+await page.evaluate(() => {
+  document.querySelector('#fold-favorites').open = true;
+  document.querySelector('#fold-size').open = true;
+});
 await page.waitForTimeout(250);
 
 const report = await page.evaluate(() => {
@@ -112,9 +116,11 @@ const report = await page.evaluate(() => {
 await page.screenshot({ path: resolve(out, 'ui-expanded.png') });
 
 // Collapse the disclosures again and measure the default, first-open state.
-await page.click('#fold-favorites summary');
-await page.click('#fold-size summary');
-await page.click('#fold-advanced summary');
+await page.evaluate(() => {
+  document.querySelector('#fold-favorites').open = false;
+  document.querySelector('#fold-size').open = false;
+  document.querySelector('#fold-advanced').open = false;
+});
 await page.click('#palette-picker .disclosure-btn');
 await page.waitForTimeout(250);
 const collapsedScroll = await page.evaluate(() => {

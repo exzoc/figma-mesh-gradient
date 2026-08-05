@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "screenshots": "node build.mjs && node scripts/screenshots.mjs"
+    "screenshots": "node build.mjs && node scripts/screenshots.mjs",
+    "qa": "node build.mjs && node scripts/qa-ui.mjs"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.100.0",

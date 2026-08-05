@@ -198,7 +198,13 @@ export class Controls {
       input.min = '0'; input.max = '100'; input.step = '1';
       input.setAttribute('aria-label', def.label);
       input.addEventListener('input', () => this.h.onSlider(def.key, Number(input.value) / 100));
-      input.addEventListener('dblclick', () => this.h.onSlider(def.key, LOOK_DEFAULTS[def.key]));
+      // Blur first: sync() intentionally skips writing input.value while it has
+      // focus (so a live drag isn't fought), which would otherwise leave the
+      // thumb stuck wherever the reset-triggering click landed on the track.
+      input.addEventListener('dblclick', () => {
+        input.blur();
+        this.h.onSlider(def.key, LOOK_DEFAULTS[def.key]);
+      });
 
       const val = document.createElement('div');
       val.className = 'slider-val';

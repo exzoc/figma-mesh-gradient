@@ -75,7 +75,7 @@ const controls = new Controls({
   onSurprise: () => commit(surpriseMe(state())),
   onPrev: () => { history.undo(); refresh(); },
   onNext: () => { history.redo(); refresh(); },
-  onFavorite: () => { favorites.add(state()); flashFav(); renderFavorites(); },
+  onFavorite: () => { favorites.add(state()); flashFav(); renderFavorites(); openFavorites(); },
   onCopySeed: () => void copyText(seedHex(state().seed)),
   onPasteSeed: () => void pasteSeed(),
   onPalette: (id) => commit(applyCuratedPalette(state(), getPalette(id))),
@@ -119,16 +119,24 @@ function renderFavorites(): void {
   items.forEach((fav, i) => {
     const box = document.createElement('div');
     box.className = 'fav-item';
+    box.tabIndex = 0;
+    box.setAttribute('role', 'button');
+    box.setAttribute('aria-label', `Apply favorite ${i + 1}`);
     const c = document.createElement('canvas');
     const w = 62, h = 40;
     c.width = w * 2; c.height = h * 2;
     box.appendChild(c);
     renderPreview(buildRenderSpec({ ...fav, width: w, height: h }), c);
     box.addEventListener('click', () => commit({ ...fav }));
-    const del = document.createElement('div');
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); commit({ ...fav }); }
+    });
+    const del = document.createElement('button');
+    del.type = 'button';
     del.className = 'del';
     del.textContent = '×';
     del.title = 'Remove';
+    del.setAttribute('aria-label', 'Remove favorite');
     del.addEventListener('click', (e) => { e.stopPropagation(); favorites.removeAt(i); renderFavorites(); });
     box.appendChild(del);
     strip.appendChild(box);
@@ -139,6 +147,12 @@ function flashFav(): void {
   const btn = document.getElementById('btn-fav') as HTMLElement;
   btn.classList.add('on');
   setTimeout(() => btn.classList.remove('on'), 500);
+}
+
+// A save that stays hidden behind a closed disclosure looks like it did
+// nothing — pop it open so the new item is actually visible.
+function openFavorites(): void {
+  (document.getElementById('fold-favorites') as HTMLDetailsElement).open = true;
 }
 
 // ---------- export / messaging ----------
