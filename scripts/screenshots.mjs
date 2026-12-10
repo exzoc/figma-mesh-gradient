@@ -21,40 +21,50 @@ const galleryUrl = pathToFileURL(resolve(root, 'dist/gallery.html')).href;
 // LOOK is the zone that reads best: large masses, generous blur, low turbulence,
 // so colour fills the frame instead of floating in white.
 // Frame i of the candidate sweep: seed and look vary with i, so each shot is
-// a different composition (picked off a contact sheet, not guessed).
+// a different composition (picked off a contact sheet, not guessed). Heavy
+// blur plus a 1.7x zoom (ZOOM below) so colour runs edge to edge.
 const look = (i, palette, shapeStyle, background) => ({
   palette,
   state: {
-    seed: 0x1000 + i * 7919, shapeStyle, background,
-    blur: 0.74 + (i % 3) * 0.05, intensity: 1, size: 0.95 + (i % 4) * 0.02,
-    cluster: 0.3 + (i % 5) * 0.06, turbulence: 0.3, turbulenceScale: 0.36,
-    noise: 0, rotation: ((i * 37) % 100) / 100, saturation: 1,
+    seed: 0x2000 + i * 104729, shapeStyle, background, colorCount: 4,
+    blur: 0.9 + (i % 3) * 0.05, intensity: 1, size: 1, cluster: 0.15 + (i % 4) * 0.1,
+    turbulence: 0.35, turbulenceScale: 0.3, noise: 0, rotation: ((i * 29) % 100) / 100, saturation: 1,
   },
 });
+const ZOOM = 1.7;
 
 const W = 1920, H = 1080;
 const shots = [
-  { name: 'screenshot-1', w: W, h: H, cfg: look(4, 'magenta-neon', 'orbit', 'white') },
-  { name: 'screenshot-2', w: W, h: H, cfg: look(35, 'r-magenta-sun', 'scatter', 'black') },
-  { name: 'screenshot-3', w: W, h: H, cfg: look(46, 'sp-prism', 'orbit', 'white') },
-  { name: 'screenshot-4', w: W, h: H, cfg: look(33, 'r-ocean-pink', 'duo', 'black') },
-  { name: 'screenshot-5', w: W, h: H, cfg: look(16, 'lg-acid', 'orbit', 'white') },
-  { name: 'screenshot-6', w: W, h: H, cfg: look(15, 'aurora', 'duo', 'black') },
+  { name: 'screenshot-1', w: W, h: H, cfg: look(0, 'magenta-neon', 'stack', 'white') },
+  { name: 'screenshot-2', w: W, h: H, cfg: look(26, 'sp-prism', 'scatter', 'black') },
+  { name: 'screenshot-3', w: W, h: H, cfg: look(3, 'r-magenta-sun', 'duo', 'white') },
+  { name: 'screenshot-4', w: W, h: H, cfg: look(14, 'mc-ice', 'scatter', 'black') },
+  { name: 'screenshot-5', w: W, h: H, cfg: look(7, 'r-aurora', 'orbit', 'white') },
+  { name: 'screenshot-6', w: W, h: H, cfg: look(17, 'r-spectrum', 'auto', 'black') },
   {
     // Square icon: one mass, tighter blur so it survives being shown at 32px.
-    name: 'icon', w: 512, h: 512,
-    cfg: { palette: 'magenta-neon', state: { ...look(4, 'magenta-neon', 'single', 'white').state, blur: 0.5, cluster: 0.6, rotation: 0.5 } },
+    name: 'icon', w: 512, h: 512, zoom: 1,
+    cfg: { palette: 'magenta-neon', state: { ...look(0, 'magenta-neon', 'single', 'white').state, blur: 0.5, cluster: 0.6, rotation: 0.5 } },
   },
 ];
 
-// Cover: five Instagram posts (4:5) in a row — what the plugin is for.
+// Cover: three Instagram posts (4:5) — what the plugin is for.
 const posts = [
-  look(8, 'r-ultraviolet', 'stack', 'white'),
-  look(11, 'r-magenta-sun', 'scatter', 'black'),
-  look(28, 'magenta-neon', 'orbit', 'white'),
-  look(21, 'mc-violet', 'duo', 'black'),
-  look(14, 'mw-gold', 'stack', 'white'),
+  look(2, 'mc-violet', 'scatter', 'black'),
+  look(0, 'magenta-neon', 'stack', 'white'),
+  look(26, 'sp-prism', 'scatter', 'black'),
 ];
+
+/** Renders one frame and zooms it so the soft edges fall outside. */
+async function shoot(page, cfg, zoom = ZOOM) {
+  await page.goto(shotUrl);
+  await page.evaluate(([c, z]) => {
+    window.renderShot(c);
+    document.body.style.overflow = 'hidden';
+    document.getElementById('c').style.transform = `scale(${z})`;
+  }, [cfg, zoom]);
+  await page.waitForTimeout(200);
+}
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ deviceScaleFactor: 1 });
@@ -62,12 +72,7 @@ const page = await ctx.newPage();
 
 for (const s of shots) {
   await page.setViewportSize({ width: s.w, height: s.h });
-  await page.goto(shotUrl);
-  await page.evaluate((cfg) => {
-    // eslint-disable-next-line no-undef
-    window.renderShot(cfg);
-  }, s.cfg);
-  await page.waitForTimeout(200);
+  await shoot(page, s.cfg, s.zoom);
   await page.screenshot({ path: resolve(out, `${s.name}.png`) });
   console.log('saved', s.name);
 }
@@ -76,9 +81,7 @@ for (const s of shots) {
 const postFiles = [];
 for (const [i, cfg] of posts.entries()) {
   await page.setViewportSize({ width: 1080, height: 1350 });
-  await page.goto(shotUrl);
-  await page.evaluate((c) => window.renderShot(c), cfg);
-  await page.waitForTimeout(200);
+  await shoot(page, cfg);
   postFiles.push((await page.screenshot()).toString('base64'));
   console.log('rendered post', i);
 }

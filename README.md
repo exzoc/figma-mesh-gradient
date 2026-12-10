@@ -103,9 +103,9 @@ Export: **PNG** · **SVG** · **Add to Figma**.
 
 | | |
 |---|---|
-| ![Orbit · Magenta Neon](promo/screenshot-1.png) | ![Scatter · Magenta Sun on black](promo/screenshot-2.png) |
-| ![Orbit · Prism](promo/screenshot-3.png) | ![Duo · Ocean Pink on black](promo/screenshot-4.png) |
-| ![Orbit · Acid](promo/screenshot-5.png) | ![Duo · Aurora on black](promo/screenshot-6.png) |
+| ![Magenta Neon](promo/screenshot-1.png) | ![Prism on black](promo/screenshot-2.png) |
+| ![Magenta Sun](promo/screenshot-3.png) | ![Magenta Ice on black](promo/screenshot-4.png) |
+| ![Aurora](promo/screenshot-5.png) | ![Spectrum on black](promo/screenshot-6.png) |
 
 ![Plugin UI](promo/plugin-ui.png)
 
