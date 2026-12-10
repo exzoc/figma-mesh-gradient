@@ -60,7 +60,10 @@ function buildArchetype(style: ShapeStyle, count: number, rng: Rng): ShapeDef[] 
       const kind = rng.pick(['capsule', 'ellipse', 'blob', 'blob'] as ShapeKind[]);
       const w = rng.range(0.5, 0.64);
       const h = w * rng.range(0.62, 0.92);
-      const idx = count >= 2 && rng.bool(0.6) ? [0, 1] : [0];
+      // Always two-tone: a single flat colour read as a dull blob. The roll
+      // that used to decide it is kept so seeds still lay out the same.
+      rng.next();
+      const idx = count >= 2 ? [0, 1] : [0];
       return [make(kind, 0.5, 0.5, w, h, rng.range(-16, 16), idx, rng)];
     }
 

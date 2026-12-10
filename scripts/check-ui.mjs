@@ -1,5 +1,5 @@
 // Loads the built plugin UI in a browser and exercises it: randomize, surprise,
-// palette strip + drawer, composition tiles, look presets, both slider groups,
+// background switch, palette rows, composition tiles, sliders,
 // locks, disclosures and history. Catches the runtime errors a type-check
 // cannot, and reports whether the panel fits without scrolling.
 //
@@ -44,42 +44,32 @@ for (const t of tiles) {
   await page.waitForTimeout(110);
 }
 
-const quick = await page.$$('#palette-picker > .swatch-grid .swatch');
-console.log('quick swatches:', quick.length);
-for (const p of quick) {
-  await p.click();
-  await page.waitForTimeout(60);
+for (const bg of ['black', 'white', 'black']) {
+  await page.click('.bg-opt[data-bg=' + bg + ']');
+  await page.waitForTimeout(120);
 }
 
-// The full library lives behind a disclosure.
-await page.click('#palette-picker .disclosure-btn');
-await page.waitForTimeout(200);
-const all = await page.$$('#palette-picker .palette-drawer .swatch');
-console.log('drawer swatches:', all.length);
-for (const p of all.slice(0, 12)) {
+const swatches = await page.$$('#palette-picker .swatch');
+console.log('palette swatches:', swatches.length, 'rows:', (await page.$$('#palette-picker .swatch-row')).length);
+for (const p of swatches.slice(0, 30)) {
   await p.click();
-  await page.waitForTimeout(60);
+  await page.waitForTimeout(40);
 }
 await page.click('#btn-generate');
 await page.waitForTimeout(150);
 
-const looks = await page.$$('#look-presets .chip');
-console.log('look presets:', looks.length);
-for (const l of looks) {
-  await l.click();
-  await page.waitForTimeout(120);
-}
-
 await page.click('#fold-advanced summary');
 await page.waitForTimeout(200);
-const sliders = await page.$$('#sliders input[type=range], #sliders-advanced input[type=range]');
+const sliders = await page.$$('#sliders .slider:not([hidden]) .rng, #sliders-advanced .slider:not([hidden]) .rng');
 console.log('sliders:', sliders.length);
 for (const s of sliders) {
-  await s.evaluate((el) => {
-    el.value = '75';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await page.waitForTimeout(70);
+  const r = await s.boundingBox();
+  // Drag and leave the track vertically: the value must keep following.
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width * 0.8, r.y - 80, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(50);
 }
 
 for (const lock of await page.$$('#locks .lock')) {
@@ -105,7 +95,7 @@ const report = await page.evaluate(() => {
   return {
     style: document.getElementById('badge-style')?.textContent,
     palette: document.getElementById('badge-palette')?.textContent,
-    look: document.getElementById('look-note')?.textContent,
+    background: document.getElementById('bg-switch')?.dataset.bg,
     favorites: document.getElementById('fav-count')?.textContent,
     // Everything collapsed is the state the panel opens in; expanded may scroll.
     panelScroll: body.scrollHeight - body.clientHeight,
@@ -121,8 +111,7 @@ await page.evaluate(() => {
   document.querySelector('#fold-size').classList.remove('is-open');
   document.querySelector('#fold-advanced').classList.remove('is-open');
 });
-await page.click('#palette-picker .disclosure-btn');
-await page.waitForTimeout(400); // outlast the .24s/.26s fold/drawer collapse transitions
+await page.waitForTimeout(400); // outlast the .24s fold collapse transitions
 const collapsedScroll = await page.evaluate(() => {
   const b = document.querySelector('.panel-body');
   return b.scrollHeight - b.clientHeight;

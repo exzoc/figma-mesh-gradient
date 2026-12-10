@@ -58,21 +58,22 @@ function gradientAlong(
 ): CanvasGradient {
   // Gradient runs along the shape's local x-axis (its length).
   const grad = ctx.createLinearGradient(x0, 0, x1, 0);
-  for (const stop of s.stops) grad.addColorStop(clamp01(stop.pos), stop.color);
+  for (const stop of s.stops) grad.addColorStop(clamp01(stop.pos), rgba(stop.color, stop.alpha ?? 1));
   return grad;
 }
 
-function drawShape(ctx: CanvasRenderingContext2D, s: ShapeSpec): void {
+/** Paints one shape in the current transform; no alpha/blend/filter handling. */
+function paintShape(ctx: CanvasRenderingContext2D, s: ShapeSpec): void {
   ctx.save();
-  ctx.globalAlpha = s.opacity;
   ctx.translate(s.cx, s.cy);
   ctx.rotate((s.rotation * Math.PI) / 180);
 
   if (s.prim === 'vector') {
     // Path is authored in local [0..w] x [0..h]; align the gradient to it.
     ctx.translate(-s.w / 2, -s.h / 2);
-    ctx.fillStyle = gradientAlong(ctx, s, 0, s.w);
-    ctx.fill(new Path2D(s.path || ''));
+    const style = gradientAlong(ctx, s, 0, s.w);
+    const path = new Path2D(s.path || '');
+    ctx.fillStyle = style; ctx.fill(path);
   } else {
     // Primitives are traced centred at the origin.
     ctx.fillStyle = gradientAlong(ctx, s, -s.w / 2, s.w / 2);
@@ -80,6 +81,28 @@ function drawShape(ctx: CanvasRenderingContext2D, s: ShapeSpec): void {
     ctx.fill();
   }
   ctx.restore();
+}
+
+function drawShape(ctx: CanvasRenderingContext2D, s: ShapeSpec): void {
+  ctx.save();
+  ctx.globalAlpha = s.opacity;
+  paintShape(ctx, s);
+  ctx.restore();
+}
+
+// Scratch canvases are reused across frames: allocating a full-size canvas per
+// render was the main source of GC churn while dragging a slider.
+const pool: HTMLCanvasElement[] = [];
+function scratch(i: number, w: number, h: number): CanvasRenderingContext2D {
+  const c = pool[i] || (pool[i] = document.createElement('canvas'));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const ctx = c.getContext('2d')!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.filter = 'none';
+  ctx.clearRect(0, 0, w, h);
+  return ctx;
 }
 
 export interface RenderOptions {
@@ -98,33 +121,20 @@ export function renderPreview(
 ): void {
   const ctx = canvas.getContext('2d')!;
   const scale = canvas.width / spec.width;
+  // A black background is part of the picture, so it survives transparent export.
+  const transparent = !!opts.transparent && !spec.opaque;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (!opts.transparent) {
+  if (!transparent) {
     ctx.fillStyle = spec.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  // Offscreen composite of all shapes (unblurred), at display resolution.
-  const off = document.createElement('canvas');
-  off.width = canvas.width;
-  off.height = canvas.height;
-  const octx = off.getContext('2d')!;
-  octx.setTransform(scale, 0, 0, scale, 0, 0);
-  for (const s of spec.shapes) drawShape(octx, s);
-
-  // Composite through a multi-layer bloom (halo + body + core) for natural,
-  // luminous glow instead of a single flat Gaussian.
-  const base = spec.blurPx * scale;
-  for (const layer of GLOW_LAYERS) {
-    const r = base * layer.blurMul;
-    ctx.globalAlpha = layer.opacity;
-    ctx.filter = r > 0.4 ? `blur(${r}px)` : 'none';
-    ctx.drawImage(off, 0, 0);
-  }
+  drawBloom(ctx, spec, scale);
   ctx.filter = 'none';
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
 
   // Grain on top (not blurred). On an opaque background 'overlay' keeps it
   // invisible on white and visible on colour; on transparent alpha we clip it
@@ -133,8 +143,8 @@ export function renderPreview(
   if (spec.grain > 0.01) {
     const tile = getNoiseTile();
     ctx.save();
-    ctx.globalAlpha = spec.grain * (opts.transparent ? 0.16 : 0.14);
-    ctx.globalCompositeOperation = opts.transparent ? 'source-atop' : 'overlay';
+    ctx.globalAlpha = spec.grain * (transparent ? 0.16 : 0.14);
+    ctx.globalCompositeOperation = transparent ? 'source-atop' : 'overlay';
     const pattern = ctx.createPattern(tile, 'repeat');
     if (pattern) {
       ctx.fillStyle = pattern;
@@ -142,6 +152,42 @@ export function renderPreview(
     }
     ctx.restore();
   }
+}
+
+/** The original look: all shapes composited through the shared three-layer bloom. */
+function drawBloom(ctx: CanvasRenderingContext2D, spec: RenderSpec, scale: number): void {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const base = spec.blurPx * scale;
+  // Blur cost grows with pixel count; the bloom is soft enough that running it
+  // at half resolution and upscaling is invisible, and 4x cheaper.
+  const k = base > 8 ? 0.5 : 1;
+  const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+
+  const octx = scratch(0, w, h);
+  octx.setTransform(scale * k, 0, 0, scale * k, 0, 0);
+  for (const s of spec.shapes) drawShape(octx, s);
+
+  // Composite through a multi-layer bloom (halo + body + core) for natural,
+  // luminous glow instead of a single flat Gaussian.
+  const gctx = k === 1 ? ctx : scratch(1, w, h);
+  for (const layer of GLOW_LAYERS) {
+    const r = base * k * layer.blurMul;
+    gctx.globalAlpha = layer.opacity;
+    gctx.filter = r > 0.4 ? `blur(${r}px)` : 'none';
+    gctx.drawImage(octx.canvas, 0, 0);
+  }
+  gctx.filter = 'none';
+  gctx.globalAlpha = 1;
+  if (gctx !== ctx) {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(gctx.canvas, 0, 0, W, H);
+  }
+}
+
+function rgba(hex: string, a: number): string {
+  if (a >= 1) return hex;
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
 function clamp01(v: number): number {

@@ -15,7 +15,6 @@ import {
 import { buildRenderSpec } from './spec';
 import { renderPreview } from './renderer';
 import { Controls, SliderKey, seedHex } from './controls';
-import { applyLook, getLookPreset } from './looks';
 import { History, Favorites } from './history';
 
 const canvas = document.getElementById('preview') as HTMLCanvasElement;
@@ -55,20 +54,38 @@ function drawPreview(): void {
   const { cssW, cssH, bufW, bufH } = fitPreview();
   canvas.style.width = cssW + 'px';
   canvas.style.height = cssH + 'px';
-  canvas.width = bufW;
-  canvas.height = bufH;
+  // Assigning width/height reallocates the backing store even when unchanged.
+  if (canvas.width !== bufW) canvas.width = bufW;
+  if (canvas.height !== bufH) canvas.height = bufH;
   renderPreview(buildRenderSpec(state()), canvas);
 }
 
+// Favourite thumbnails are re-rendered only when the list changes, not on
+// every slider tick (each one is a full blur render).
 function refresh(): void {
   controls.sync(state(), { canUndo: history.canUndo(), canRedo: history.canRedo() });
-  renderFavorites();
   scheduleRender();
 }
 
 // A new generation goes onto the history stack; live tweaks replace in place.
 function commit(next: GradientState): void { history.commit(next); refresh(); pulsePreview(); }
 function replace(next: GradientState): void { history.replace(next); refresh(); }
+
+/**
+ * Cross-fade for the background switch: the current frame is copied onto an
+ * overlay that dissolves while the new ground renders underneath.
+ */
+function fadeFromCurrent(): void {
+  const fade = document.getElementById('fade') as HTMLCanvasElement;
+  fade.width = canvas.width;
+  fade.height = canvas.height;
+  fade.style.width = canvas.style.width;
+  fade.style.height = canvas.style.height;
+  fade.getContext('2d')!.drawImage(canvas, 0, 0);
+  fade.classList.remove('out');
+  fade.style.opacity = '1';
+  requestAnimationFrame(() => requestAnimationFrame(() => fade.classList.add('out')));
+}
 
 /** A soft breath on the preview so a new generation reads as a change, not a jump cut. */
 function pulsePreview(): void {
@@ -90,10 +107,10 @@ const controls = new Controls({
   onGenerate: () => commit(regeneratePalette(state())),
   onColorCount: (n) => commit(setStructural(state(), { colorCount: n })),
   onShapeStyle: (id: ShapeStyle) => commit(setStructural(state(), { shapeStyle: id })),
-  onLook: (id) => {
-    const preset = getLookPreset(id);
-    // A preset is a jump, not a nudge: worth a history point so it can be undone.
-    if (preset) commit(applyLook(state(), preset));
+  onBackground: (bg) => {
+    if (bg === (state().background ?? 'white')) return;
+    fadeFromCurrent();
+    commit(setStructural(state(), { background: bg }));
   },
   onSlider: (key: SliderKey, value) => {
     // Every slider is spec-only (live): geometry comes from the seed, and
@@ -244,7 +261,7 @@ function clampDim(v: number): number {
 
 window.addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.getAttribute('role') === 'slider')) return;
   if (e.key === 'r' || e.key === 'R') commit(randomizeState(state()));
   else if (e.key === 's' || e.key === 'S') commit(surpriseMe(state()));
   else if (e.key === 'ArrowLeft') { history.undo(); refresh(); }
@@ -254,4 +271,5 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('resize', () => scheduleRender());
 
+renderFavorites();
 refresh();

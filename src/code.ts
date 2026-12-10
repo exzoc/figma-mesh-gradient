@@ -46,8 +46,8 @@ function buildComposition(spec: RenderSpec): FrameNode {
   root.resize(spec.width, spec.height);
   // Transparent (alpha) background — the gradient can sit on any surface — and
   // no clipping so the soft glow bleeds naturally past the frame bounds.
-  root.fills = [];
-  root.clipsContent = false;
+  root.fills = spec.opaque ? [{ type: 'SOLID', color: hexToRgb(spec.background) }] : [];
+  root.clipsContent = spec.opaque;
 
   // One frame per glow layer (halo / spread / body) — the multi-layer bloom.
   GLOW_LAYERS.forEach((layer, i) => {
@@ -112,7 +112,7 @@ function gradientPaint(stops: GradientStop[]): GradientPaint {
     ],
     gradientStops: stops.map((s) => ({
       position: clamp01(s.pos),
-      color: { ...hexToRgb(s.color), a: 1 },
+      color: { ...hexToRgb(s.color), a: s.alpha ?? 1 },
     })),
   };
 }

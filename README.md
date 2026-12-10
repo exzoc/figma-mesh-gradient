@@ -81,16 +81,21 @@ preferred over busy sets, and duotone shows up often.
 | **Surprise me** (`S`) | A new shape style, palette, seed and look all at once |
 | **Previous / Next** (`←` / `→`) | Full undo/redo history — you can't lose a good one |
 | **Favorites** (★) | Save compositions with thumbnails, persisted across sessions |
-| **Look presets** | Soft / Balanced / Punchy / Film — the seven appearance sliders in one click |
 | **Seed chip** | Hex seed in the header: click to copy, shift-click to paste |
 | **Keep on randomize** | Composition / Colors / Shapes / Position — randomize respects what's kept |
 
-Controls: **Palette** (signature strip + the full library behind *All palettes*),
-**Colors** (2–4), **Composition** — diagram tiles for Auto / Single / Spectrum /
-Stack / Duo / Orbit / Scatter — then **Blur**, **Intensity**, **Size**, **Cluster**
-(0% spread out → 100% packed into a single energy object, without resizing
-shapes). **Texture & detail** holds **Warp**, **Scale** and **Grain**; export size
-and favorites sit in their own disclosures. Double-click any slider to reset it.
+Controls: **Background** — the white/black switch in the header (white exports
+transparent, black is kept; switching cross-fades). **Composition** — diagram
+tiles for Auto / Single / Spectrum / Stack / Duo / Orbit / Scatter.
+**Palette** — 93 palettes, one row per colour family: three rows of the
+signature magenta (mono, with warm accents, with cool accents), then red,
+orange, green, teal, blue, violet, spectrum, soft and mono — plus **Colors**
+(2–4). Sliders: **Blur**, **Size**, **Spread**, **Rotate**; **More** holds **Intensity**, **Saturation**, **Warp** and **Scale**. Sliders hold
+the drag wherever the cursor goes; double-click resets, arrow keys nudge.
+
+The default size is 1080 × 1350 (Instagram 4:5). **Randomize** and **Surprise**
+keep the background you chose and draw palettes from the whole library,
+weighted toward the signature magenta, skipping sets that would vanish into it.
 
 Export: **PNG** · **SVG** · **Add to Figma**.
 
@@ -98,13 +103,13 @@ Export: **PNG** · **SVG** · **Add to Figma**.
 
 | Stack · Aurora | Duo · Electric |
 |---|---|
-| ![Stack · Aurora](promo/screenshot-1-stack.png) | ![Duo · Electric](promo/screenshot-2-duo.png) |
+| ![Stack · O! Brand on black](promo/screenshot-1-stack-black.png) | ![Duo · Magenta Violet](promo/screenshot-2-duo.png) |
 
 | Scatter · Signature | Stack · Magenta Neon |
 |---|---|
-| ![Scatter · Signature](promo/screenshot-3-scatter.png) | ![Stack · Magenta Neon](promo/screenshot-4-stack-neon.png) |
+| ![Scatter · Magenta Gold on black](promo/screenshot-3-scatter-black.png) | ![Orbit · Ocean Magenta](promo/screenshot-4-orbit.png) |
 
-![Duo · Ocean](promo/screenshot-5-duo-ocean.png)
+![Instagram post 4:5 · Magenta Neon](promo/screenshot-5-post-4x5.png)
 
 The plugin UI:
 

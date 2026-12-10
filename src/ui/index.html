@@ -37,7 +37,7 @@
   }
   .canvas-wrap {
     position: relative; max-width: 100%; max-height: 100%; border-radius: 14px; overflow: hidden;
-    background: #fff; box-shadow: 0 30px 70px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
+    background: transparent; box-shadow: 0 30px 70px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
   }
   /* A soft breath on every new generation (Randomize/Surprise/etc) — signals
      that something changed without the flat image swap reading as a jump cut. */
@@ -47,6 +47,29 @@
   }
   .canvas-wrap.pulse { animation: canvasPulse .28s var(--ease); }
   #preview { display: block; max-width: 100%; max-height: 100%; }
+  /* Background switch: the old frame dissolves over the new one. */
+  #fade { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
+  #fade.out { opacity: 0 !important; transition: opacity .55s ease; }
+
+  /* Header background switch: two literal swatches with a sliding ring. */
+  .bg-switch {
+    position: relative; display: flex; gap: 2px; padding: 2px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--stroke);
+  }
+  .bg-switch::before {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 20px; border-radius: 999px;
+    background: var(--panel-3); box-shadow: 0 0 0 1px var(--stroke-2); transition: transform .3s cubic-bezier(.22,1.25,.36,1);
+  }
+  .bg-switch[data-bg="black"]::before { transform: translateX(26px); }
+  .bg-opt {
+    position: relative; appearance: none; border: 0; background: none; width: 24px; height: 20px; padding: 0;
+    display: grid; place-items: center; cursor: pointer; border-radius: 999px;
+  }
+  .bg-dot { width: 12px; height: 12px; border-radius: 50%; display: block; transition: transform .2s var(--ease); }
+  .bg-dot.white { background: #fff; }
+  .bg-dot.black { background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
+  .bg-opt:not(.active) .bg-dot { transform: scale(.78); opacity: .7; }
+
   .stage-bar {
     position: absolute; left: 24px; bottom: 20px; display: flex; align-items: center; gap: 8px;
     pointer-events: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
@@ -67,7 +90,7 @@
     width: 20px; height: 20px; border-radius: 6px; flex: 0 0 20px;
     background: conic-gradient(from 200deg, var(--brand), #ff7a00, #b6ff00, #1fc8ff, #7a3cff, var(--brand));
   }
-  .brand-text { font-size: 12.5px; font-weight: 650; flex: 1; min-width: 0; }
+  .brand-text { font-size: 12.5px; font-weight: 650; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .panel-body { flex: 1; overflow-y: auto; padding: 2px 14px 10px; }
   .panel-body::-webkit-scrollbar { width: 7px; }
   .panel-body::-webkit-scrollbar-track { background: transparent; }
@@ -142,9 +165,10 @@
   .field-row .segmented { flex: 1; }
 
   /* ---------- Palette ---------- */
-  .swatch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .swatch-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 4px; }
+  .swatch-row:nth-child(3) { margin-bottom: 10px; }
   .swatch {
-    appearance: none; height: 22px; border-radius: 5px; cursor: pointer; padding: 0;
+    appearance: none; height: 17px; border-radius: 5px; cursor: pointer; padding: 0;
     border: 1px solid rgba(255,255,255,.1); transition: .16s var(--ease); position: relative;
   }
   .swatch:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.35); }
@@ -206,22 +230,33 @@
   .seg:hover { color: var(--text); }
   .seg.active { background: var(--brand); color: var(--on-brand); }
 
-  /* ---------- Sliders ---------- */
-  .slider { display: grid; grid-template-columns: 58px 1fr 28px; align-items: center; gap: 9px; height: 24px; }
+  /* ---------- Sliders (Recap V3 lab: pill track, magenta fill, lens thumb) ---------- */
+  .slider { display: grid; grid-template-columns: 58px 1fr 26px; align-items: center; gap: 9px; height: 26px; }
+  .slider[hidden] { display: none; }
   .slider-name { font-size: 11px; color: var(--muted); font-weight: 550; }
   .slider-val { font-size: 10.5px; color: var(--muted-2); text-align: right; font-variant-numeric: tabular-nums; }
   .slider:hover .slider-name, .slider:hover .slider-val { color: var(--text); }
-  input[type="range"] {
-    -webkit-appearance: none; width: 100%; height: 3px; border-radius: 3px; outline: none; cursor: pointer;
-    background: linear-gradient(90deg,
-      var(--brand) 0 calc(var(--p, 50) * 1%), var(--stroke-2) calc(var(--p, 50) * 1%) 100%);
+  .rng { position: relative; height: 26px; cursor: pointer; touch-action: none; outline: none; border-radius: 999px; }
+  .rng:focus-visible { box-shadow: 0 0 0 2px rgba(240,4,127,.55); }
+  .rng-track, .rng-fill {
+    position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 999px; pointer-events: none;
   }
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--text);
-    border: 2px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.45); transition: background .16s var(--ease);
+  .rng-track { right: 0; background: rgba(255,255,255,.12); box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
+  .rng-fill { background: linear-gradient(90deg, rgba(240,4,127,.7), #FF5A8E); }
+  .rng-thumb {
+    position: absolute; left: 0; top: 50%; width: 22px; height: 14px; margin-top: -7px; border-radius: 999px;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); pointer-events: none; will-change: transform;
+    transition: transform .32s cubic-bezier(.22,1.25,.36,1), background .18s ease, box-shadow .18s ease, scale .2s var(--ease);
   }
-  input[type="range"]:hover::-webkit-slider-thumb { background: #fff; }
-  .sliders { display: flex; flex-direction: column; gap: 2px; margin-top: 9px; }
+  .rng-fill { transition: width .32s cubic-bezier(.22,1.25,.36,1); }
+  .rng.drag .rng-thumb, .rng.drag .rng-fill { transition: background .18s ease, box-shadow .18s ease, scale .2s var(--ease); }
+  .rng.drag .rng-thumb {
+    scale: 1.3;
+    background: radial-gradient(100% 80% at 35% 25%, rgba(255,255,255,.6), rgba(255,255,255,.1) 70%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.6), 0 6px 14px rgba(0,0,0,.35);
+    backdrop-filter: saturate(220%) brightness(1.2);
+  }
+  .sliders { display: flex; flex-direction: column; gap: 1px; }
 
   /* ---------- Disclosure sections ---------- */
   details.fold { border-top: 1px solid var(--stroke); }
@@ -325,9 +360,9 @@
 <body>
   <div class="app">
     <div class="stage">
-      <div class="canvas-wrap"><canvas id="preview"></canvas></div>
+      <div class="canvas-wrap"><canvas id="preview"></canvas><canvas id="fade"></canvas></div>
       <div class="stage-bar">
-        <span id="badge-size">1600 × 1000</span>
+        <span id="badge-size">1080 × 1350</span>
         <span class="sep"></span>
         <b id="badge-style">Auto</b>
         <span class="sep"></span>
@@ -339,7 +374,8 @@
       <div class="panel-head">
         <div class="brand">
           <div class="logo"></div>
-          <div class="brand-text">Exzoc Mesh Gradient</div>
+          <div class="brand-text" title="Exzoc Mesh Gradient Generator">Exzoc Mesh</div>
+          <div class="bg-switch" id="bg-switch" role="group" aria-label="Background"></div>
           <button class="seed-chip" id="btn-seed" title="Seed — click to copy, shift-click to paste">
             <span>#</span><b id="seed-val">000000</b>
           </button>
@@ -354,6 +390,11 @@
       </div>
 
       <div class="panel-body">
+        <div class="block">
+          <div class="block-head"><span>Composition</span><span class="head-note" id="style-name">Auto</span></div>
+          <div class="style-row" id="style-grid"></div>
+        </div>
+
         <div class="block">
           <div class="block-head">
             <span>Palette</span>
@@ -370,16 +411,9 @@
         </div>
 
         <div class="block">
-          <div class="block-head"><span>Composition</span><span class="head-note" id="style-name">Auto</span></div>
-          <div class="style-row" id="style-grid"></div>
-        </div>
-
-        <div class="block">
-          <div class="block-head"><span>Look</span><span class="head-note" id="look-note">Custom</span></div>
-          <div class="chips" id="look-presets"></div>
           <div class="sliders" id="sliders"></div>
-          <details class="fold" id="fold-advanced" style="border-top:none;margin-top:6px">
-            <summary><span class="chev"></span><span>Texture &amp; detail</span></summary>
+          <details class="fold" id="fold-advanced" style="border-top:none;margin-top:4px">
+            <summary><span class="chev"></span><span>More</span></summary>
             <div class="fold-body"><div class="fold-content sliders" id="sliders-advanced"></div></div>
           </details>
         </div>
@@ -395,7 +429,7 @@
         </details>
 
         <details class="fold" id="fold-size">
-          <summary><span class="chev"></span><span>Export size</span><span class="sum-note" id="size-note">1600 × 1000</span></summary>
+          <summary><span class="chev"></span><span>Export size</span><span class="sum-note" id="size-note">1080 × 1350</span></summary>
           <div class="fold-body">
             <div class="fold-content">
               <div class="preset-grid" id="preset-grid"></div>

@@ -9,7 +9,7 @@
 import type { GradientState, Locks, ShapeStyle } from '../shared/types';
 import { PalettePicker } from './palette-picker';
 import { SHAPE_STYLES } from './state';
-import { LOOK_PRESETS, LOOK_DEFAULTS, matchLook, type LookKey } from './looks';
+import { LOOK_DEFAULTS, type LookKey } from './looks';
 import { actionIcon, compositionIcon, type ActionIcon } from './icons';
 
 export type SliderKey = LookKey;
@@ -26,7 +26,7 @@ export interface ControlHandlers {
   onGenerate(): void;
   onColorCount(n: number): void;
   onShapeStyle(id: ShapeStyle): void;
-  onLook(id: string): void;
+  onBackground(bg: 'white' | 'black'): void;
   onSlider(key: SliderKey, value: number): void;
   onToggleLock(key: keyof Locks): void;
   onSize(width: number, height: number): void;
@@ -35,21 +35,23 @@ export interface ControlHandlers {
   onAdd(): void;
 }
 
-interface SliderDef { key: SliderKey; label: string; hint: string; }
+/** `invert` shows 1 - value, so the slider reads the way its label does. */
+interface SliderDef { key: SliderKey; label: string; hint: string; invert?: boolean; }
 
 /** Primary sliders: the ones that change the composition's read. */
 const SLIDERS: SliderDef[] = [
   { key: 'blur', label: 'Blur', hint: 'Softness of the glow' },
-  { key: 'intensity', label: 'Intensity', hint: 'Vividness of the shapes' },
   { key: 'size', label: 'Size', hint: 'Shape scale' },
-  { key: 'cluster', label: 'Cluster', hint: 'How tightly shapes pack together' },
+  { key: 'cluster', label: 'Spread', hint: 'How far shapes drift apart', invert: true },
+  { key: 'rotation', label: 'Rotate', hint: 'Turn the whole composition' },
 ];
 
-/** Secondary sliders: texture, tuned once and then left alone. */
+/** Secondary sliders: tuned once and then left alone. */
 const SLIDERS_ADVANCED: SliderDef[] = [
+  { key: 'intensity', label: 'Intensity', hint: 'Vividness of the shapes' },
+  { key: 'saturation', label: 'Saturation', hint: 'Colour saturation' },
   { key: 'turbulence', label: 'Warp', hint: 'Noise displacement of contours' },
   { key: 'turbulenceScale', label: 'Scale', hint: 'Noise frequency: coarse to fine' },
-  { key: 'noise', label: 'Grain', hint: 'Film grain amount' },
 ];
 
 interface LockDef { key: keyof Locks; label: string; icon: ActionIcon; }
@@ -76,10 +78,9 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 export class Controls {
   private palettePicker: PalettePicker;
   private countSeg: HTMLElement[] = [];
+  private bgSeg: HTMLElement[] = [];
   private styleTiles: HTMLElement[] = [];
-  private lookChips: HTMLElement[] = [];
-  private sliderInputs: Record<string, HTMLInputElement> = {};
-  private sliderVals: Record<string, HTMLElement> = {};
+  private sliders: Record<string, { set(pct: number): void; row: HTMLElement }> = {};
   private lockEls: Partial<Record<keyof Locks, HTMLElement>> = {};
   private presetEls: HTMLElement[] = [];
   private sizeW!: HTMLInputElement;
@@ -90,7 +91,7 @@ export class Controls {
     this.palettePicker = new PalettePicker($('palette-picker'), $('palette-name'), h.onPalette);
     this.buildCountSeg();
     this.buildStyles();
-    this.buildLooks();
+    this.buildBackground();
     this.buildSliders($('sliders'), SLIDERS);
     this.buildSliders($('sliders-advanced'), SLIDERS_ADVANCED);
     this.buildLocks();
@@ -149,6 +150,23 @@ export class Controls {
     }
   }
 
+  /** White / black ground as two literal swatches in the header. */
+  private buildBackground(): void {
+    const seg = $('bg-switch');
+    for (const bg of ['white', 'black'] as const) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'bg-opt';
+      el.dataset.bg = bg;
+      el.title = bg === 'white' ? 'White background' : 'Black background';
+      el.setAttribute('aria-label', el.title);
+      el.innerHTML = `<i class="bg-dot ${bg}"></i>`;
+      el.addEventListener('click', () => this.h.onBackground(bg));
+      seg.appendChild(el);
+      this.bgSeg.push(el);
+    }
+  }
+
   /** Shape styles as diagram tiles: the picture explains the style, the name doesn't. */
   private buildStyles(): void {
     const grid = $('style-grid');
@@ -169,52 +187,67 @@ export class Controls {
     }
   }
 
-  private buildLooks(): void {
-    const wrap = $('look-presets');
-    for (const p of LOOK_PRESETS) {
-      const el = document.createElement('div');
-      el.className = 'chip';
-      el.textContent = p.label;
-      el.dataset.id = p.id;
-      el.title = p.hint;
-      el.addEventListener('click', () => this.h.onLook(p.id));
-      wrap.appendChild(el);
-      this.lookChips.push(el);
-    }
-  }
-
+  /**
+   * Recap-lab sliders: a pill track with a magenta fill and a pill thumb that
+   * swells into a lens while held. Pointer capture keeps the drag alive however
+   * far the cursor wanders off the track (the native range lost it).
+   */
   private buildSliders(container: HTMLElement, defs: SliderDef[]): void {
     for (const def of defs) {
-      const wrap = document.createElement('div');
-      wrap.className = 'slider';
-      wrap.title = def.hint + ' — double-click to reset';
-
-      const name = document.createElement('div');
-      name.className = 'slider-name';
-      name.textContent = def.label;
-
-      const input = document.createElement('input');
-      input.type = 'range';
-      input.min = '0'; input.max = '100'; input.step = '1';
-      input.setAttribute('aria-label', def.label);
-      input.addEventListener('input', () => this.h.onSlider(def.key, Number(input.value) / 100));
-      // Blur first: sync() intentionally skips writing input.value while it has
-      // focus (so a live drag isn't fought), which would otherwise leave the
-      // thumb stuck wherever the reset-triggering click landed on the track.
-      input.addEventListener('dblclick', () => {
-        input.blur();
-        this.h.onSlider(def.key, LOOK_DEFAULTS[def.key]);
+      const row = document.createElement('div');
+      row.className = 'slider';
+      row.title = def.hint + ' — double-click to reset';
+      row.innerHTML =
+        `<div class="slider-name">${def.label}</div>` +
+        `<div class="rng" role="slider" tabindex="0" aria-label="${def.label}" aria-valuemin="0" aria-valuemax="100">` +
+        `<span class="rng-track"></span><span class="rng-fill"></span><span class="rng-thumb"></span></div>` +
+        `<div class="slider-val"></div>`;
+      const rng = row.querySelector('.rng') as HTMLElement;
+      const fill = row.querySelector('.rng-fill') as HTMLElement;
+      const thumb = row.querySelector('.rng-thumb') as HTMLElement;
+      const val = row.querySelector('.slider-val') as HTMLElement;
+      const TW = 22;
+      let pct = 50;
+      const paint = () => {
+        const run = Math.max(0, rng.clientWidth - TW);
+        thumb.style.transform = `translateX(${(pct / 100) * run}px)`;
+        fill.style.width = `${(pct / 100) * run + TW / 2}px`;
+        val.textContent = String(pct);
+        rng.setAttribute('aria-valuenow', String(pct));
+      };
+      const emit = (p: number) => {
+        pct = Math.max(0, Math.min(100, Math.round(p)));
+        paint();
+        const v = pct / 100;
+        this.h.onSlider(def.key, def.invert ? 1 - v : v);
+      };
+      const fromX = (x: number) => {
+        const r = rng.getBoundingClientRect();
+        emit(((x - r.left - TW / 2) / Math.max(1, r.width - TW)) * 100);
+      };
+      rng.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        rng.setPointerCapture(e.pointerId);
+        rng.classList.add('drag');
+        rng.focus();
+        fromX(e.clientX);
       });
-
-      const val = document.createElement('div');
-      val.className = 'slider-val';
-
-      wrap.appendChild(name);
-      wrap.appendChild(input);
-      wrap.appendChild(val);
-      container.appendChild(wrap);
-      this.sliderInputs[def.key] = input;
-      this.sliderVals[def.key] = val;
+      rng.addEventListener('pointermove', (e) => { if (rng.hasPointerCapture(e.pointerId)) fromX(e.clientX); });
+      const end = () => rng.classList.remove('drag');
+      rng.addEventListener('pointerup', end);
+      rng.addEventListener('pointercancel', end);
+      rng.addEventListener('lostpointercapture', end);
+      rng.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 10 : 1;
+        const map: Record<string, number> = {
+          ArrowLeft: pct - step, ArrowDown: pct - step, ArrowRight: pct + step, ArrowUp: pct + step, Home: 0, End: 100,
+        };
+        if (e.key in map) { e.preventDefault(); e.stopPropagation(); emit(map[e.key]); }
+      });
+      rng.addEventListener('dblclick', () => this.h.onSlider(def.key, LOOK_DEFAULTS[def.key]));
+      new ResizeObserver(paint).observe(rng);
+      container.appendChild(row);
+      this.sliders[def.key] = { row, set: (p: number) => { if (p !== pct) { pct = p; paint(); } } };
     }
   }
 
@@ -297,6 +330,9 @@ export class Controls {
     this.palettePicker.sync(state.paletteId, state.paletteName);
     this.countSeg.forEach((el) =>
       el.classList.toggle('active', Number(el.dataset.n) === state.colorCount));
+    this.bgSeg.forEach((el) =>
+      el.classList.toggle('active', el.dataset.bg === (state.background ?? 'white')));
+    $('bg-switch').dataset.bg = state.background ?? 'white';
     this.styleTiles.forEach((el) =>
       el.classList.toggle('active', el.dataset.id === state.shapeStyle));
 
@@ -304,18 +340,9 @@ export class Controls {
     this.activeStyleLabel = style?.label ?? state.shapeStyle;
     $('style-name').textContent = this.activeStyleLabel;
 
-    const look = matchLook(state);
-    this.lookChips.forEach((el) => el.classList.toggle('active', el.dataset.id === look));
-    $('look-note').textContent = look
-      ? (LOOK_PRESETS.find((p) => p.id === look) as { label: string }).label
-      : 'Custom';
-
     for (const def of [...SLIDERS, ...SLIDERS_ADVANCED]) {
-      const pct = Math.round((state[def.key] as number) * 100);
-      const input = this.sliderInputs[def.key];
-      if (document.activeElement !== input) input.value = String(pct);
-      input.style.setProperty('--p', String(pct));
-      this.sliderVals[def.key].textContent = String(pct);
+      const v = (state[def.key] as number | undefined) ?? LOOK_DEFAULTS[def.key];
+      this.sliders[def.key].set(Math.round((def.invert ? 1 - v : v) * 100));
     }
 
     for (const def of LOCKS) {

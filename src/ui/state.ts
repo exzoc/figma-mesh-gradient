@@ -2,7 +2,7 @@
 
 import type { GradientState, ShapeStyle } from '../shared/types';
 import { Rng, randomSeed } from './rng';
-import { generatePalette, getPalette, randomPalette, Palette } from './palettes';
+import { generatePalette, getPalette, pickPalette, Palette } from './palettes';
 import { generateShapes } from './shapes';
 import { LOOK_DEFAULTS } from './looks';
 
@@ -14,13 +14,14 @@ export function createDefaultState(): GradientState {
     paletteId: 'generated',
     paletteName: 'Trio',
     paletteColors: ['#2E7BFF', '#F0047F', '#FF7A00'],
-    // The appearance defaults are the Balanced preset, so the panel opens on a
-    // state its own chip agrees with.
     ...LOOK_DEFAULTS,
+    noise: 0,
+    background: 'white',
     locks: { composition: false, colors: false, shapes: false, position: false },
     shapes: [],
-    width: 1600,
-    height: 1000,
+    // Instagram post, 4:5 portrait — what these gradients are made for.
+    width: 1080,
+    height: 1350,
   };
   return regenerate(base);
 }
@@ -29,10 +30,10 @@ export function createDefaultState(): GradientState {
  * Recompute palette (unless colours are locked) and shapes from the current
  * seed + params. Deterministic: same seed + params -> same result.
  */
-export function regenerate(state: GradientState): GradientState {
+export function regenerate(state: GradientState, keepPalette = false): GradientState {
   const next: GradientState = { ...state };
-  if (!next.locks.colors) {
-    const pal = generatePalette(new Rng((next.seed ^ 0x51ed3c) >>> 0), next.colorCount);
+  if (!next.locks.colors && !keepPalette) {
+    const pal = pickPalette(new Rng((next.seed ^ 0x51ed3c) >>> 0), next.colorCount, next.background === 'black');
     next.paletteId = pal.id;
     next.paletteName = pal.name;
     next.paletteColors = pal.colors.slice();
@@ -68,12 +69,13 @@ export function regeneratePalette(state: GradientState): GradientState {
 /** Change a structural control (colorCount / shapeStyle) and rebuild shapes. */
 export function setStructural(
   state: GradientState,
-  patch: Partial<Pick<GradientState, 'colorCount' | 'shapeStyle'>>,
+  patch: Partial<Pick<GradientState, 'colorCount' | 'shapeStyle' | 'background'>>,
 ): GradientState {
   const next: GradientState = { ...state, ...patch };
-  // colorCount also drives palette length when using a generated palette.
-  if (patch.colorCount !== undefined && next.paletteId === 'generated' && !next.locks.colors) {
-    const pal = generatePalette(new Rng((next.seed ^ 0x51ed3c) >>> 0), next.colorCount);
+  // A new colour count draws a palette of that length (unless colours are kept).
+  if (patch.colorCount !== undefined && !next.locks.colors) {
+    const pal = pickPalette(new Rng((next.seed ^ 0x51ed3c) >>> 0), next.colorCount, next.background === 'black');
+    next.paletteId = pal.id;
     next.paletteName = pal.name;
     next.paletteColors = pal.colors.slice();
   }
@@ -88,8 +90,10 @@ export function setStructural(
  */
 export function surpriseMe(state: GradientState): GradientState {
   const rng = new Rng(randomSeed());
-  const palette = randomPalette(rng);
   const style = rng.pick(SHAPE_STYLES.filter((s) => s.id !== 'auto')).id;
+  // The background is the user's call (the switch in the header), never rolled.
+  const dark = state.background === 'black';
+  const palette = pickPalette(rng, rng.int(2, 4), dark, true);
   return regenerate({
     ...state,
     seed: randomSeed(),
@@ -107,7 +111,9 @@ export function surpriseMe(state: GradientState): GradientState {
     turbulenceScale: rng.range(0.28, 0.52),
     size: rng.range(0.84, 1),
     cluster: rng.range(0.34, 0.58),
-  });
+    rotation: 0.5,
+    saturation: rng.range(0.88, 1),
+  }, true);
 }
 
 export function withSeed(state: GradientState, seed: number): GradientState {

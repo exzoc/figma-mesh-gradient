@@ -1,24 +1,15 @@
-// Palette picker: a one-row strip of the signature palettes, plus a disclosure
-// that reveals the full grouped library.
+// Palette picker: the whole library, one row per family, no headings.
 //
-// The previous version listed all 28 palettes as named rows inside their own
-// 250px scroller — a scroll area nested in the panel's scroll area, and the
-// single tallest block in the UI. Swatches carry the same information (a
-// gradient *is* its own label), so the strip shows them as tiles and the name
-// is surfaced on hover in the section header, where there is already room.
+// A gradient swatch is its own label, so the rows need none; the palette's
+// name shows in the section header on hover. Families stay on their own rows
+// so the eye can still scan "the magentas", "the warm ones" at a glance.
 
 import { PALETTES, PALETTE_GROUPS, type Palette } from './palettes';
 
-/** Palettes always visible without expanding — the house identity. */
-const QUICK_GROUP = 'Signature';
-
 export class PalettePicker {
   private tiles: HTMLElement[] = [];
-  private drawer: HTMLElement;
-  private toggle: HTMLElement;
   private nameLabel: HTMLElement;
   private activeName = '';
-  private open = false;
 
   constructor(
     private root: HTMLElement,
@@ -26,33 +17,11 @@ export class PalettePicker {
     private onPick: (id: string) => void,
   ) {
     this.nameLabel = nameLabel;
-
-    const strip = el('div', 'swatch-grid');
-    for (const p of PALETTES.filter((p) => p.group === QUICK_GROUP)) {
-      strip.appendChild(this.tile(p));
-    }
-
-    this.toggle = el('button', 'btn btn-quiet disclosure-btn');
-    this.toggle.setAttribute('type', 'button');
-    this.toggle.innerHTML =
-      `<span class="chev"></span><span>All palettes</span><span class="count">${PALETTES.length}</span>`;
-    this.toggle.addEventListener('click', () => this.setOpen(!this.open));
-
-    this.drawer = el('div', 'palette-drawer');
-    const drawerInner = el('div', 'drawer-inner');
     for (const group of PALETTE_GROUPS) {
-      const items = PALETTES.filter((p) => p.group === group && group !== QUICK_GROUP);
-      if (!items.length) continue;
-      drawerInner.appendChild(el('div', 'group-head', group));
-      const grid = el('div', 'swatch-grid');
-      for (const p of items) grid.appendChild(this.tile(p));
-      drawerInner.appendChild(grid);
+      const row = el('div', 'swatch-row');
+      for (const p of PALETTES.filter((p) => p.group === group)) row.appendChild(this.tile(p));
+      if (row.childElementCount) this.root.appendChild(row);
     }
-    this.drawer.appendChild(drawerInner);
-
-    this.root.appendChild(strip);
-    this.root.appendChild(this.toggle);
-    this.root.appendChild(this.drawer);
   }
 
   /** A swatch tile; the palette's name is announced in the header on hover. */
@@ -72,23 +41,11 @@ export class PalettePicker {
     return t;
   }
 
-  private setOpen(open: boolean): void {
-    this.open = open;
-    this.drawer.classList.toggle('open', open);
-    this.toggle.classList.toggle('open', open);
-  }
-
-  /** Highlight the active palette and, when it is hidden, reveal its group. */
+  /** Highlight the active palette; the header shows its name. */
   sync(activeId: string, activeName: string): void {
     this.activeName = activeName;
     this.nameLabel.textContent = activeName;
-    let hiddenActive = false;
-    for (const t of this.tiles) {
-      const on = t.dataset.id === activeId;
-      t.classList.toggle('active', on);
-      if (on && this.drawer.contains(t)) hiddenActive = true;
-    }
-    if (hiddenActive && !this.open) this.setOpen(true);
+    for (const t of this.tiles) t.classList.toggle('active', t.dataset.id === activeId);
   }
 }
 

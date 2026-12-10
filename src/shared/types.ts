@@ -12,7 +12,8 @@ export type ShapeKind =
   | 'roundedRect'
   | 'blob'
   | 'ribbon'
-  | 'bean';
+  | 'bean'
+  | 'orb';
 
 export type ShapeStyle =
   | 'auto'
@@ -54,9 +55,12 @@ export interface GradientState {
   intensity: number;       // 0..1 opacity / vividness of shapes
   turbulence: number;      // 0..1 noise displacement of shape contours (pre-blur)
   turbulenceScale: number; // 0..1 noise frequency (coarse <-> fine)
-  noise: number;           // 0..1 film grain amount
+  noise: number;           // legacy film grain; no longer rendered
+  rotation?: number;       // 0..1 -> -180..180 deg, whole composition (default .5)
+  saturation?: number;     // 0..1 -> 0.3..1.15 colour saturation (default 1)
   size: number;            // 0..1 shape scale (wide range)
   cluster: number;         // 0..1 how tightly shape centres pack toward centre
+  background?: 'white' | 'black'; // missing = white (older favourites)
   locks: Locks;
   shapes: ShapeDef[];
   width: number;           // export width px
@@ -68,6 +72,7 @@ export interface GradientState {
 export interface GradientStop {
   color: string; // sRGB hex
   pos: number;   // 0..1
+  alpha?: number; // 0..1, default 1
 }
 
 export interface ShapeSpec {
@@ -87,7 +92,9 @@ export interface ShapeSpec {
 export interface RenderSpec {
   width: number;
   height: number;
-  background: string;   // '#ffffff'
+  background: string;   // '#ffffff' | '#000000'
+  /** Background is part of the image (black): exports keep it instead of going transparent. */
+  opaque: boolean;
   blurPx: number;       // gaussian blur radius at output scale
   grain: number;        // 0..1 grain amount
   shapes: ShapeSpec[];
