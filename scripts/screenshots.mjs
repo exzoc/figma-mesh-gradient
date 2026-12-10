@@ -82,10 +82,10 @@ for (const [i, cfg] of posts.entries()) {
   postFiles.push((await page.screenshot()).toString('base64'));
   console.log('rendered post', i);
 }
-await page.setViewportSize({ width: 1920, height: 960 });
-await page.setContent(`<body style="margin:0;height:960px;overflow:hidden;background:#0b0b0f;display:flex;
+await page.setViewportSize({ width: 1920, height: 1080 });
+await page.setContent(`<body style="margin:0;height:1080px;overflow:hidden;background:#0b0b0f;display:flex;
   align-items:center;justify-content:center;gap:32px">${postFiles.map((b) =>
-  `<img src="data:image/png;base64,${b}" style="width:608px;height:760px;flex:none;border-radius:28px">`).join('')}</body>`);
+  `<img src="data:image/png;base64,${b}" style="width:656px;height:820px;flex:none;border-radius:28px">`).join('')}</body>`);
 await page.waitForTimeout(200);
 await page.screenshot({ path: resolve(out, 'cover.png') });
 console.log('saved cover');
