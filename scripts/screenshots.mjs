@@ -20,45 +20,40 @@ const galleryUrl = pathToFileURL(resolve(root, 'dist/gallery.html')).href;
 // Every frame below was picked off a contact sheet — see scripts/promo-candidates.mjs.
 // LOOK is the zone that reads best: large masses, generous blur, low turbulence,
 // so colour fills the frame instead of floating in white.
-const LOOK = {
-  blur: 0.7, intensity: 1, size: 1, cluster: 0.44,
-  turbulence: 0.28, turbulenceScale: 0.36, noise: 0,
-};
-const BLACK = { background: 'black' };
+// Frame i of the candidate sweep: seed and look vary with i, so each shot is
+// a different composition (picked off a contact sheet, not guessed).
+const look = (i, palette, shapeStyle, background) => ({
+  palette,
+  state: {
+    seed: 0x1000 + i * 7919, shapeStyle, background,
+    blur: 0.74 + (i % 3) * 0.05, intensity: 1, size: 0.95 + (i % 4) * 0.02,
+    cluster: 0.3 + (i % 5) * 0.06, turbulence: 0.3, turbulenceScale: 0.36,
+    noise: 0, rotation: ((i * 37) % 100) / 100, saturation: 1,
+  },
+});
 
+const W = 1920, H = 1080;
 const shots = [
-  {
-    name: 'cover', w: 1920, h: 960,
-    cfg: { palette: 'r-magenta-sun', wordmark: true,
-      state: { ...LOOK, seed: 0x51e3c4, shapeStyle: 'spectrum' } },
-  },
-  {
-    name: 'screenshot-1-stack-black', w: 1600, h: 1000,
-    cfg: { palette: 'r-brand', state: { ...LOOK, ...BLACK, seed: 0x51e3c4, shapeStyle: 'stack' } },
-  },
-  {
-    name: 'screenshot-2-duo', w: 1600, h: 1000,
-    cfg: { palette: 'mc-violet', state: { ...LOOK, seed: 0x2b77a1, shapeStyle: 'duo' } },
-  },
-  {
-    name: 'screenshot-3-scatter-black', w: 1600, h: 1000,
-    cfg: { palette: 'mw-gold', state: { ...LOOK, ...BLACK, seed: 0x51e3c4, shapeStyle: 'scatter' } },
-  },
-  {
-    name: 'screenshot-4-orbit', w: 1600, h: 1000,
-    cfg: { palette: 'r-ocean-pink', state: { ...LOOK, seed: 0x7ac3f1, shapeStyle: 'orbit' } },
-  },
-  {
-    // Instagram post, the new default size.
-    name: 'screenshot-5-post-4x5', w: 1080, h: 1350,
-    cfg: { palette: 'magenta-neon', state: { ...LOOK, ...BLACK, seed: 0x7ac3f1, shapeStyle: 'stack' } },
-  },
+  { name: 'screenshot-1', w: W, h: H, cfg: look(4, 'magenta-neon', 'orbit', 'white') },
+  { name: 'screenshot-2', w: W, h: H, cfg: look(35, 'r-magenta-sun', 'scatter', 'black') },
+  { name: 'screenshot-3', w: W, h: H, cfg: look(46, 'sp-prism', 'orbit', 'white') },
+  { name: 'screenshot-4', w: W, h: H, cfg: look(33, 'r-ocean-pink', 'duo', 'black') },
+  { name: 'screenshot-5', w: W, h: H, cfg: look(16, 'lg-acid', 'orbit', 'white') },
+  { name: 'screenshot-6', w: W, h: H, cfg: look(15, 'aurora', 'duo', 'black') },
   {
     // Square icon: one mass, tighter blur so it survives being shown at 32px.
     name: 'icon', w: 512, h: 512,
-    cfg: { palette: 'magenta-neon', state: {
-      ...LOOK, seed: 0x7ac3f1, shapeStyle: 'single', blur: 0.5, cluster: 0.6 } },
+    cfg: { palette: 'magenta-neon', state: { ...look(4, 'magenta-neon', 'single', 'white').state, blur: 0.5, cluster: 0.6, rotation: 0.5 } },
   },
+];
+
+// Cover: five Instagram posts (4:5) in a row — what the plugin is for.
+const posts = [
+  look(8, 'r-ultraviolet', 'stack', 'white'),
+  look(11, 'r-magenta-sun', 'scatter', 'black'),
+  look(28, 'magenta-neon', 'orbit', 'white'),
+  look(21, 'mc-violet', 'duo', 'black'),
+  look(14, 'mw-gold', 'stack', 'white'),
 ];
 
 const browser = await chromium.launch();
@@ -76,6 +71,24 @@ for (const s of shots) {
   await page.screenshot({ path: resolve(out, `${s.name}.png`) });
   console.log('saved', s.name);
 }
+
+// Cover posts, then the cover laid out from them.
+const postFiles = [];
+for (const [i, cfg] of posts.entries()) {
+  await page.setViewportSize({ width: 1080, height: 1350 });
+  await page.goto(shotUrl);
+  await page.evaluate((c) => window.renderShot(c), cfg);
+  await page.waitForTimeout(200);
+  postFiles.push((await page.screenshot()).toString('base64'));
+  console.log('rendered post', i);
+}
+await page.setViewportSize({ width: 1920, height: 960 });
+await page.setContent(`<body style="margin:0;height:960px;overflow:hidden;background:#0b0b0f;display:flex;
+  align-items:center;justify-content:center;gap:32px">${postFiles.map((b) =>
+  `<img src="data:image/png;base64,${b}" style="width:608px;height:760px;flex:none;border-radius:28px">`).join('')}</body>`);
+await page.waitForTimeout(200);
+await page.screenshot({ path: resolve(out, 'cover.png') });
+console.log('saved cover');
 
 // Plugin UI shot — matches UI_WIDTH / UI_HEIGHT in src/code.ts.
 await page.setViewportSize({ width: 900, height: 720 });

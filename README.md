@@ -101,17 +101,11 @@ Export: **PNG** · **SVG** · **Add to Figma**.
 
 ## Screenshots
 
-| Stack · Aurora | Duo · Electric |
+| | |
 |---|---|
-| ![Stack · O! Brand on black](promo/screenshot-1-stack-black.png) | ![Duo · Magenta Violet](promo/screenshot-2-duo.png) |
-
-| Scatter · Signature | Stack · Magenta Neon |
-|---|---|
-| ![Scatter · Magenta Gold on black](promo/screenshot-3-scatter-black.png) | ![Orbit · Ocean Magenta](promo/screenshot-4-orbit.png) |
-
-![Instagram post 4:5 · Magenta Neon](promo/screenshot-5-post-4x5.png)
-
-The plugin UI:
+| ![Orbit · Magenta Neon](promo/screenshot-1.png) | ![Scatter · Magenta Sun on black](promo/screenshot-2.png) |
+| ![Orbit · Prism](promo/screenshot-3.png) | ![Duo · Ocean Pink on black](promo/screenshot-4.png) |
+| ![Orbit · Acid](promo/screenshot-5.png) | ![Duo · Aurora on black](promo/screenshot-6.png) |
 
 ![Plugin UI](promo/plugin-ui.png)
 
